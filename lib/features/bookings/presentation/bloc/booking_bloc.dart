@@ -1,0 +1,68 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecases/usecase.dart';
+import '../../domain/usecases/cancel_booking_usecase.dart';
+import '../../domain/usecases/create_booking_usecase.dart';
+import '../../domain/usecases/get_user_bookings_usecase.dart';
+import 'booking_event.dart';
+import 'booking_state.dart';
+
+class BookingBloc extends Bloc<BookingEvent, BookingState> {
+  final CreateBookingUseCase _createBookingUseCase;
+  final GetUserBookingsUseCase _getUserBookingsUseCase;
+  final CancelBookingUseCase _cancelBookingUseCase;
+
+  BookingBloc({
+    required CreateBookingUseCase createBookingUseCase,
+    required GetUserBookingsUseCase getUserBookingsUseCase,
+    required CancelBookingUseCase cancelBookingUseCase,
+  })  : _createBookingUseCase = createBookingUseCase,
+        _getUserBookingsUseCase = getUserBookingsUseCase,
+        _cancelBookingUseCase = cancelBookingUseCase,
+        super(const BookingInitial()) {
+    on<BookingCreateRequested>(_onCreate);
+    on<BookingsFetchRequested>(_onFetch);
+    on<BookingCancelRequested>(_onCancel);
+  }
+
+  Future<void> _onCreate(
+    BookingCreateRequested event,
+    Emitter<BookingState> emit,
+  ) async {
+    emit(const BookingLoading());
+    final result = await _createBookingUseCase(
+      CreateBookingParams(
+        providerId: event.providerId,
+        scheduledAt: event.scheduledAt,
+        notes: event.notes,
+      ),
+    );
+    result.fold(
+      (failure) => emit(BookingError(message: failure.message)),
+      (booking) => emit(BookingCreated(booking: booking)),
+    );
+  }
+
+  Future<void> _onFetch(
+    BookingsFetchRequested event,
+    Emitter<BookingState> emit,
+  ) async {
+    emit(const BookingLoading());
+    final result = await _getUserBookingsUseCase(const NoParams());
+    result.fold(
+      (failure) => emit(BookingError(message: failure.message)),
+      (bookings) => emit(BookingsLoaded(bookings: bookings)),
+    );
+  }
+
+  Future<void> _onCancel(
+    BookingCancelRequested event,
+    Emitter<BookingState> emit,
+  ) async {
+    emit(const BookingLoading());
+    final result = await _cancelBookingUseCase(event.bookingId);
+    result.fold(
+      (failure) => emit(BookingError(message: failure.message)),
+      (_) => emit(const BookingCancelled()),
+    );
+  }
+}

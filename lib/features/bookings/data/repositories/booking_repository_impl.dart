@@ -1,0 +1,65 @@
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/network/network_info.dart';
+import '../datasources/booking_remote_datasource.dart';
+import '../../domain/entities/booking_entity.dart';
+import '../../domain/repositories/booking_repository.dart';
+
+class BookingRepositoryImpl implements BookingRepository {
+  final BookingRemoteDataSource _remoteDataSource;
+  final NetworkInfo _networkInfo;
+
+  BookingRepositoryImpl({
+    required BookingRemoteDataSource remoteDataSource,
+    required NetworkInfo networkInfo,
+  })  : _remoteDataSource = remoteDataSource,
+        _networkInfo = networkInfo;
+
+  @override
+  Future<Either<Failure, BookingEntity>> createBooking({
+    required String providerId,
+    required DateTime scheduledAt,
+    String? notes,
+  }) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      final booking = await _remoteDataSource.createBooking(
+        providerId: providerId,
+        scheduledAt: scheduledAt,
+        notes: notes,
+      );
+      return Right(booking);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<BookingEntity>>> getUserBookings() async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      final bookings = await _remoteDataSource.getUserBookings();
+      return Right(bookings);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> cancelBooking(String bookingId) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      await _remoteDataSource.cancelBooking(bookingId);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    }
+  }
+}
