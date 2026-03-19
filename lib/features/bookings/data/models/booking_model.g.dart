@@ -16,6 +16,11 @@ BookingModel _$BookingModelFromJson(Map<String, dynamic> json) => BookingModel(
   status: $enumDecode(_$BookingStatusEnumMap, json['status']),
   notes: json['notes'] as String?,
   createdAt: DateTime.parse(json['created_at'] as String),
+  providerAvatarUrl: json['provider_avatar_url'] as String?,
+  serviceType: json['service_type'] as String?,
+  address: json['address'] as String?,
+  price: (json['price'] as num?)?.toDouble(),
+  timeSlot: json['time_slot'] as String?,
 );
 
 Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
@@ -29,6 +34,11 @@ Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
       'status': _$BookingStatusEnumMap[instance.status]!,
       'notes': instance.notes,
       'created_at': instance.createdAt.toIso8601String(),
+      'provider_avatar_url': instance.providerAvatarUrl,
+      'service_type': instance.serviceType,
+      'address': instance.address,
+      'price': instance.price,
+      'time_slot': instance.timeSlot,
     };
 
 const _$BookingStatusEnumMap = {

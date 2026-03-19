@@ -12,6 +12,10 @@ class ProfileModel extends ProfileEntity {
     super.phone,
     @JsonKey(name: 'avatar_url') super.avatarUrl,
     super.address,
+    super.location,
+    @JsonKey(name: 'total_bookings') super.totalBookings,
+    @JsonKey(name: 'providers_saved') super.providersSaved,
+    @JsonKey(name: 'reviews_given') super.reviewsGiven,
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) =>

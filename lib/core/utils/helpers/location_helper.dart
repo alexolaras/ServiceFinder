@@ -1,9 +1,7 @@
 import 'package:geolocator/geolocator.dart';
 
-/// Helper that wraps [Geolocator] calls and permission handling.
 class LocationHelper {
-  /// Ensures location service is enabled and permissions are granted.
-  /// Returns the current [Position].
+
   static Future<Position> getCurrentPosition() async {
     final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -32,7 +30,6 @@ class LocationHelper {
     );
   }
 
-  /// Returns distance in kilometres between two coordinates.
   static double distanceKm({
     required double startLat,
     required double startLng,

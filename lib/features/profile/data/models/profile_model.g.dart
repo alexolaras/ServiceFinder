@@ -13,6 +13,10 @@ ProfileModel _$ProfileModelFromJson(Map<String, dynamic> json) => ProfileModel(
   phone: json['phone'] as String?,
   avatarUrl: json['avatar_url'] as String?,
   address: json['address'] as String?,
+  location: json['location'] as String?,
+  totalBookings: (json['total_bookings'] as num?)?.toInt() ?? 0,
+  providersSaved: (json['providers_saved'] as num?)?.toInt() ?? 0,
+  reviewsGiven: (json['reviews_given'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$ProfileModelToJson(ProfileModel instance) =>
@@ -23,4 +27,8 @@ Map<String, dynamic> _$ProfileModelToJson(ProfileModel instance) =>
       'phone': instance.phone,
       'avatar_url': instance.avatarUrl,
       'address': instance.address,
+      'location': instance.location,
+      'total_bookings': instance.totalBookings,
+      'providers_saved': instance.providersSaved,
+      'reviews_given': instance.reviewsGiven,
     };

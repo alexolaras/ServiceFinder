@@ -1,36 +1,56 @@
 import 'package:flutter/material.dart';
 
-/// Centralized color palette for the application.
+/// Centralized color palette matching the Figma design system.
 class AppColors {
   const AppColors._();
 
-  // Primary
-  static const Color primary = Color(0xFF1565C0);
-  static const Color primaryLight = Color(0xFF5E92F3);
-  static const Color primaryDark = Color(0xFF003C8F);
-
-  // Secondary
-  static const Color secondary = Color(0xFF26A69A);
-  static const Color secondaryLight = Color(0xFF64D8CB);
-  static const Color secondaryDark = Color(0xFF00766C);
-
-  // Neutrals
-  static const Color background = Color(0xFFF5F5F5);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color onSecondary = Color(0xFFFFFFFF);
-  static const Color onBackground = Color(0xFF212121);
-  static const Color onSurface = Color(0xFF424242);
+  // Brand
+  static const Color navy = Color(0xFF0F2A4A);
+  static const Color amber = Color(0xFFF5A623);
+  static const Color offWhite = Color(0xFFF8F6F2);
+  static const Color white = Color(0xFFFFFFFF);
 
   // Semantic
-  static const Color error = Color(0xFFD32F2F);
-  static const Color success = Color(0xFF388E3C);
-  static const Color warning = Color(0xFFF9A825);
-  static const Color info = Color(0xFF1976D2);
+  static const Color emerald = Color(0xFF2ECC8E);
+  static const Color coral = Color(0xFFE8635A);
+
+  // Text
+  static const Color textPrimary = Color(0xFF1A1A2E);
+  static const Color textSecondary = Color(0xFF7A7A9D);
+
+  // Border
+  static final Color border = const Color(0xFF0F2A4A).withValues(alpha: 0.1);
+
+  // Gradients
+  static const Color amberGradientStart = Color(0xFFF5A623);
+  static const Color amberGradientEnd = Color(0xFFF5B744);
+  static const Color navyGradientStart = Color(0xFF0F2A4A);
+  static const Color navyGradientEnd = Color(0xFF1A3D63);
+
+  // Gradient presets
+  static const LinearGradient amberGradient = LinearGradient(
+    colors: [amberGradientStart, amberGradientEnd],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient navyGradient = LinearGradient(
+    colors: [navyGradientStart, navyGradientEnd],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  // Semantic aliases
+  static const Color primary = navy;
+  static const Color accent = amber;
+  static const Color background = offWhite;
+  static const Color surface = white;
+  static const Color error = coral;
+  static const Color success = emerald;
+  static const Color warning = amber;
 
   // Misc
-  static const Color divider = Color(0xFFBDBDBD);
-  static const Color disabled = Color(0xFF9E9E9E);
-  static const Color shimmerBase = Color(0xFFE0E0E0);
-  static const Color shimmerHighlight = Color(0xFFF5F5F5);
+  static const Color disabled = Color(0xFFBDBDBD);
+  static const Color shimmerBase = Color(0xFFE8E6E2);
+  static const Color shimmerHighlight = Color(0xFFF8F6F2);
 }

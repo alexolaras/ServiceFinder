@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../config/theme/app_colors.dart';
+import '../config/theme/app_spacing.dart';
+
+/// Search bar with rounded-full shape, search icon, and optional filter button.
+class SfSearchBar extends StatelessWidget {
+  final TextEditingController? controller;
+  final String hint;
+  final VoidCallback? onFilterTap;
+  final ValueChanged<String>? onChanged;
+  final bool hasBlurBackground;
+
+  const SfSearchBar({
+    super.key,
+    this.controller,
+    this.hint = 'Search services...',
+    this.onFilterTap,
+    this.onChanged,
+    this.hasBlurBackground = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        color: hasBlurBackground
+            ? AppColors.white.withValues(alpha: 0.95)
+            : AppColors.offWhite,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 16),
+          Icon(
+            Icons.search_rounded,
+            color: AppColors.textSecondary,
+            size: 20,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onChanged: onChanged,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                color: AppColors.textPrimary,
+              ),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+                isDense: true,
+              ),
+            ),
+          ),
+          if (onFilterTap != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            GestureDetector(
+              onTap: onFilterTap,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: AppColors.amber,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.tune_rounded,
+                  color: AppColors.white,
+                  size: 18,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ] else
+            const SizedBox(width: 16),
+        ],
+      ),
+    );
+  }
+}

@@ -12,6 +12,13 @@ class BookingEntity extends Equatable {
   final String? notes;
   final DateTime createdAt;
 
+  // Extended fields from Figma design
+  final String? providerAvatarUrl;
+  final String? serviceType;
+  final String? address;
+  final double? price;
+  final String? timeSlot;
+
   const BookingEntity({
     required this.id,
     required this.userId,
@@ -22,6 +29,11 @@ class BookingEntity extends Equatable {
     required this.status,
     this.notes,
     required this.createdAt,
+    this.providerAvatarUrl,
+    this.serviceType,
+    this.address,
+    this.price,
+    this.timeSlot,
   });
 
   @override
@@ -35,6 +47,11 @@ class BookingEntity extends Equatable {
         status,
         notes,
         createdAt,
+        providerAvatarUrl,
+        serviceType,
+        address,
+        price,
+        timeSlot,
       ];
 }
 

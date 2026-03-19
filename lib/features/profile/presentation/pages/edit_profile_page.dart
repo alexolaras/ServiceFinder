@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/config/theme/app_colors.dart';
+import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/sf_avatar.dart';
+import '../../../../core/widgets/sf_gradient_button.dart';
+import '../../../../core/widgets/sf_text_field.dart';
 
-/// Page for editing the user's profile information.
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
 
@@ -26,47 +32,117 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void _save() {
     if (_formKey.currentState?.validate() ?? false) {
       // TODO: Dispatch UpdateProfile event via BLoC
-      Navigator.pop(context);
+      context.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Profile')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Name'),
-                validator: (v) => Validators.required(v, 'Name'),
+      backgroundColor: AppColors.offWhite,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => context.pop(),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: AppColors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.arrow_back,
+                          size: 20, color: AppColors.navy),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Text('Edit Profile', style: AppTextStyles.headlineSmall),
+                ],
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _phoneController,
-                decoration: const InputDecoration(labelText: 'Phone'),
-                keyboardType: TextInputType.phone,
-                validator: Validators.phone,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _addressController,
-                decoration: const InputDecoration(labelText: 'Address'),
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _save,
-                  child: const Text('Save Changes'),
+            ),
+
+            Expanded(
+              child: SingleChildScrollView(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      // Avatar
+                      Center(
+                        child: Stack(
+                          children: [
+                            const SfAvatar(size: 96, showBorder: true),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: AppColors.amber,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: AppColors.white, width: 2),
+                                ),
+                                child: const Icon(Icons.camera_alt,
+                                    color: AppColors.white, size: 16),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxxl),
+
+                      SfTextField(
+                        controller: _nameController,
+                        hint: 'Full Name',
+                        prefixIcon: const Icon(Icons.person_outline,
+                            color: AppColors.textSecondary),
+                        validator: (v) => Validators.required(v, 'Name'),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      SfTextField(
+                        controller: _phoneController,
+                        hint: 'Phone Number',
+                        prefixIcon: const Icon(Icons.phone_outlined,
+                            color: AppColors.textSecondary),
+                        keyboardType: TextInputType.phone,
+                        validator: Validators.phone,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      SfTextField(
+                        controller: _addressController,
+                        hint: 'Address',
+                        prefixIcon: const Icon(Icons.location_on_outlined,
+                            color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+
+            // Save button
+            Padding(
+              padding: EdgeInsets.only(
+                left: AppSpacing.xxl,
+                right: AppSpacing.xxl,
+                bottom: MediaQuery.of(context).padding.bottom + AppSpacing.lg,
+              ),
+              child: SfGradientButton(
+                text: 'Save Changes',
+                onPressed: _save,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,10 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/config/routes/route_names.dart';
+import '../../../../core/config/theme/app_colors.dart';
+import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/widgets/sf_search_bar.dart';
+import '../../../../core/widgets/sf_section_header.dart';
+import '../../../../core/widgets/sf_card.dart';
+import '../../../../core/widgets/sf_avatar.dart';
+import '../../../../core/widgets/sf_rating_row.dart';
 import '../bloc/category_bloc.dart';
 import '../bloc/category_event.dart';
 import '../bloc/category_state.dart';
+import '../../../providers/presentation/bloc/provider_list_bloc.dart';
+import '../../../providers/presentation/bloc/provider_list_event.dart';
+import '../../../providers/presentation/bloc/provider_list_state.dart';
 import 'widgets/category_card.dart';
 
 class CategorySelectionPage extends StatefulWidget {
@@ -19,72 +31,278 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
   void initState() {
     super.initState();
     context.read<CategoryBloc>().add(const CategoriesFetchRequested());
+    context.read<ProviderListBloc>().add(const NearbyProvidersFetchRequested(
+      latitude: 47.0105,
+      longitude: 28.8638,
+      radiusKm: 10,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Select a Service'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.map_outlined),
-            tooltip: 'Map view',
-            onPressed: () => context.goNamed(RouteNames.map),
-          ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            tooltip: 'Profile',
-            onPressed: () => context.goNamed(RouteNames.profile),
-          ),
-        ],
-      ),
-      body: BlocBuilder<CategoryBloc, CategoryState>(
-        builder: (context, state) {
-          if (state is CategoryLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state is CategoryError) {
-            return Center(
+      backgroundColor: AppColors.offWhite,
+      body: CustomScrollView(
+        slivers: [
+          // ── Header ──
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).padding.top + AppSpacing.lg,
+                left: AppSpacing.xxl,
+                right: AppSpacing.xxl,
+                bottom: AppSpacing.xxl,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(AppRadius.xl),
+                ),
+              ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(state.message),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () => context
-                        .read<CategoryBloc>()
-                        .add(const CategoriesFetchRequested()),
-                    child: const Text('Retry'),
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on,
+                          color: AppColors.amber, size: 16),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Chisinau',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: AppColors.amber,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                          .animate(onPlay: (c) => c.repeat())
+                          .scale(
+                            begin: const Offset(1, 1),
+                            end: const Offset(1.5, 1.5),
+                            duration: 2.seconds,
+                          )
+                          .fadeOut(duration: 2.seconds),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Search bar
+                  SfSearchBar(
+                    hint: 'Search services...',
+                    onFilterTap: () {},
                   ),
                 ],
               ),
-            );
-          }
-          if (state is CategoryLoaded) {
-            return GridView.builder(
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.2,
+            ),
+          ),
+
+          // ── Categories Section ──
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.lg),
+              child: SfSectionHeader(
+                title: 'Categories',
+                actionText: 'See All',
+                onAction: () {},
               ),
-              itemCount: state.categories.length,
-              itemBuilder: (context, index) {
-                final category = state.categories[index];
-                return CategoryCard(
-                  category: category,
-                  onTap: () => context.goNamed(
-                    RouteNames.providerList,
-                    queryParameters: {'categoryId': category.id},
+            ),
+          ),
+
+          // Categories grid
+          BlocBuilder<CategoryBloc, CategoryState>(
+            builder: (context, state) {
+              if (state is CategoryLoading) {
+                return const SliverToBoxAdapter(
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(32),
+                      child: CircularProgressIndicator(color: AppColors.amber),
+                    ),
                   ),
                 );
-              },
-            );
-          }
-          return const SizedBox.shrink();
-        },
+              }
+              if (state is CategoryLoaded) {
+                return SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xxl),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.1,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final category = state.categories[index];
+                        return CategoryCard(
+                          category: category,
+                          onTap: () => context.goNamed(
+                            RouteNames.providerList,
+                            queryParameters: {'categoryId': category.id},
+                          ),
+                        )
+                            .animate()
+                            .fadeIn(
+                              delay: Duration(milliseconds: index * 80),
+                              duration: 400.ms,
+                            )
+                            .slideY(
+                              begin: 0.1,
+                              delay: Duration(milliseconds: index * 80),
+                              duration: 400.ms,
+                            );
+                      },
+                      childCount: state.categories.length,
+                    ),
+                  ),
+                );
+              }
+              return const SliverToBoxAdapter(child: SizedBox.shrink());
+            },
+          ),
+
+          // ── Nearby Providers Section ──
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.lg),
+              child: SfSectionHeader(
+                title: 'Nearby',
+                actionText: 'See All',
+                onAction: () {},
+              ),
+            ),
+          ),
+
+          // Nearby providers horizontal scroll
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 200,
+              child: BlocBuilder<ProviderListBloc, ProviderListState>(
+                builder: (context, state) {
+                  if (state is ProviderListLoading) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: AppColors.amber),
+                    );
+                  }
+                  if (state is ProviderListLoaded) {
+                    return ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xxl),
+                      itemCount: state.providers.length,
+                      itemBuilder: (context, index) {
+                        final provider = state.providers[index];
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            right: index < state.providers.length - 1
+                                ? AppSpacing.md
+                                : 0,
+                          ),
+                          child: SfCard(
+                            onTap: () => context.goNamed(
+                              RouteNames.providerDetail,
+                              pathParameters: {'providerId': provider.id},
+                            ),
+                            child: SizedBox(
+                              width: 260,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      SfAvatar(
+                                        imageUrl: provider.avatarUrl,
+                                        size: 56,
+                                        showAvailability: true,
+                                        isAvailable: provider.isAvailable,
+                                      ),
+                                      const SizedBox(width: AppSpacing.md),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              provider.name,
+                                              style:
+                                                  AppTextStyles.titleMedium,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            if (provider.specialty != null)
+                                              Text(
+                                                provider.specialty!,
+                                                style:
+                                                    AppTextStyles.bodySmall,
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const Spacer(),
+                                  Row(
+                                    children: [
+                                      SfRatingRow(rating: provider.rating),
+                                      const SizedBox(width: AppSpacing.md),
+                                      if (provider.distanceKm != null) ...[
+                                        Icon(Icons.location_on,
+                                            size: 14,
+                                            color: AppColors.textSecondary),
+                                        const SizedBox(width: 2),
+                                        Text(
+                                          '${provider.distanceKm!.toStringAsFixed(1)} km',
+                                          style: AppTextStyles.bodySmall,
+                                        ),
+                                      ],
+                                      const Spacer(),
+                                      Text(
+                                        provider.priceRangeDisplay,
+                                        style: AppTextStyles.monoMedium,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                              .animate()
+                              .fadeIn(
+                                delay: Duration(milliseconds: index * 100),
+                                duration: 400.ms,
+                              )
+                              .slideX(
+                                begin: 0.1,
+                                delay: Duration(milliseconds: index * 100),
+                                duration: 400.ms,
+                              ),
+                        );
+                      },
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+
+          // Bottom padding
+          const SliverToBoxAdapter(
+            child: SizedBox(height: AppSpacing.xxxl),
+          ),
+        ],
       ),
     );
   }

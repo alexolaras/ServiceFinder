@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/config/theme/app_colors.dart';
+import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/widgets/sf_card.dart';
+import '../../../../core/widgets/sf_gradient_button.dart';
+import '../../../../core/widgets/sf_sticky_bottom_bar.dart';
+import '../../../../core/widgets/sf_text_field.dart';
 import '../bloc/booking_bloc.dart';
 import '../bloc/booking_event.dart';
 import '../bloc/booking_state.dart';
@@ -14,48 +23,68 @@ class BookingFormPage extends StatefulWidget {
 }
 
 class _BookingFormPageState extends State<BookingFormPage> {
-  DateTime? _selectedDate;
-  TimeOfDay? _selectedTime;
+  final _pageController = PageController();
+  int _currentStep = 0;
+
+  // Step 1
+  int? _selectedDateIndex;
+  int? _selectedTimeIndex;
+
+  // Step 2
+  int? _selectedServiceIndex;
+  final _addressController = TextEditingController();
   final _notesController = TextEditingController();
+
+  final _dates = List.generate(14, (i) => DateTime.now().add(Duration(days: i)));
+  final _timeSlots = ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
 
   @override
   void dispose() {
+    _pageController.dispose();
+    _addressController.dispose();
     _notesController.dispose();
     super.dispose();
   }
 
-  Future<void> _pickDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now().add(const Duration(days: 1)),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 90)),
-    );
-    if (date != null) setState(() => _selectedDate = date);
+  void _nextStep() {
+    if (_currentStep < 2) {
+      setState(() => _currentStep++);
+      _pageController.animateToPage(
+        _currentStep,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      _submit();
+    }
   }
 
-  Future<void> _pickTime() async {
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
-    if (time != null) setState(() => _selectedTime = time);
+  void _prevStep() {
+    if (_currentStep > 0) {
+      setState(() => _currentStep--);
+      _pageController.animateToPage(
+        _currentStep,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      context.pop();
+    }
   }
 
   void _submit() {
-    if (_selectedDate == null || _selectedTime == null) {
+    if (_selectedDateIndex == null || _selectedTimeIndex == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select date and time')),
       );
       return;
     }
 
+    final date = _dates[_selectedDateIndex!];
+    final timeParts = _timeSlots[_selectedTimeIndex!].split(':');
     final scheduledAt = DateTime(
-      _selectedDate!.year,
-      _selectedDate!.month,
-      _selectedDate!.day,
-      _selectedTime!.hour,
-      _selectedTime!.minute,
+      date.year, date.month, date.day,
+      int.parse(timeParts[0]), int.parse(timeParts[1]),
     );
 
     context.read<BookingBloc>().add(
@@ -71,78 +100,405 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final stepLabels = ['Date & Time', 'Details', 'Confirm'];
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Book Service')),
+      backgroundColor: AppColors.offWhite,
       body: BlocListener<BookingBloc, BookingState>(
         listener: (context, state) {
           if (state is BookingCreated) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Booking created successfully!')),
+              const SnackBar(content: Text('Booking confirmed!')),
             );
-            Navigator.pop(context);
+            context.pop();
           } else if (state is BookingError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message)),
             );
           }
         },
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Date picker
-              ListTile(
-                leading: const Icon(Icons.calendar_today),
-                title: Text(_selectedDate == null
-                    ? 'Select date'
-                    : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'),
-                onTap: _pickDate,
-                contentPadding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            // ── Header ──
+            Container(
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).padding.top + AppSpacing.lg,
+                left: AppSpacing.xxl,
+                right: AppSpacing.xxl,
+                bottom: AppSpacing.lg,
               ),
-              const Divider(),
+              color: AppColors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: _prevStep,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            color: AppColors.offWhite,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.arrow_back,
+                              size: 20, color: AppColors.navy),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Book Service',
+                                style: AppTextStyles.headlineSmall),
+                            Text('Provider',
+                                style: AppTextStyles.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
 
-              // Time picker
-              ListTile(
-                leading: const Icon(Icons.access_time),
-                title: Text(_selectedTime == null
-                    ? 'Select time'
-                    : _selectedTime!.format(context)),
-                onTap: _pickTime,
-                contentPadding: EdgeInsets.zero,
+                  // Progress bar
+                  Row(
+                    children: List.generate(3, (i) {
+                      return Expanded(
+                        child: Container(
+                          height: 4,
+                          margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
+                          decoration: BoxDecoration(
+                            color: i <= _currentStep
+                                ? AppColors.amber
+                                : AppColors.offWhite,
+                            borderRadius:
+                                BorderRadius.circular(2),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Step ${_currentStep + 1}: ${stepLabels[_currentStep]}',
+                    style: AppTextStyles.labelMedium,
+                  ),
+                ],
               ),
-              const Divider(),
-              const SizedBox(height: 16),
+            ),
 
-              // Notes
-              TextField(
-                controller: _notesController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
-                  alignLabelWithHint: true,
-                ),
+            // ── Steps ──
+            Expanded(
+              child: PageView(
+                controller: _pageController,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _buildStep1(),
+                  _buildStep2(),
+                  _buildStep3(),
+                ],
               ),
-              const Spacer(),
+            ),
 
-              BlocBuilder<BookingBloc, BookingState>(
+            // ── Bottom CTA ──
+            SfStickyBottomBar(
+              child: BlocBuilder<BookingBloc, BookingState>(
                 builder: (context, state) {
-                  return ElevatedButton(
-                    onPressed: state is BookingLoading ? null : _submit,
-                    child: state is BookingLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Confirm Booking'),
+                  return SfGradientButton(
+                    text: _currentStep == 2 ? 'Confirm Booking' : 'Continue',
+                    isLoading: state is BookingLoading,
+                    onPressed: _nextStep,
                   );
                 },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  // ── Step 1: Date & Time ──
+  Widget _buildStep1() {
+    final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.xxl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select Date', style: AppTextStyles.headlineSmall),
+          const SizedBox(height: AppSpacing.lg),
+
+          // Date grid
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.1,
+            ),
+            itemCount: _dates.length,
+            itemBuilder: (_, index) {
+              final date = _dates[index];
+              final isSelected = _selectedDateIndex == index;
+              final isToday = index == 0;
+
+              return GestureDetector(
+                onTap: () => setState(() => _selectedDateIndex = index),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.amber : AppColors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: isToday && !isSelected
+                        ? Border.all(color: AppColors.amber, width: 1.5)
+                        : null,
+                    boxShadow: AppShadows.subtle,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        dayNames[(date.weekday - 1) % 7],
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: isSelected
+                              ? AppColors.white
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${date.day}',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? AppColors.white
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: AppSpacing.xxl),
+          Text('Select Time', style: AppTextStyles.headlineSmall),
+          const SizedBox(height: AppSpacing.lg),
+
+          // Time grid
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 2.5,
+            ),
+            itemCount: _timeSlots.length,
+            itemBuilder: (_, index) {
+              final isSelected = _selectedTimeIndex == index;
+              return GestureDetector(
+                onTap: () => setState(() => _selectedTimeIndex = index),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.amber : AppColors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    boxShadow: AppShadows.subtle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _timeSlots[index],
+                    style: AppTextStyles.monoSmall.copyWith(
+                      color: isSelected
+                          ? AppColors.white
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Step 2: Details ──
+  Widget _buildStep2() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.xxl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select Service', style: AppTextStyles.headlineSmall),
+          const SizedBox(height: AppSpacing.lg),
+          for (int i = 0; i < 3; i++) ...[
+            GestureDetector(
+              onTap: () => setState(() => _selectedServiceIndex = i),
+              child: SfCard(
+                border: _selectedServiceIndex == i
+                    ? Border.all(color: AppColors.amber, width: 2)
+                    : null,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Service ${i + 1}', style: AppTextStyles.titleSmall),
+                    Text(
+                      '\$${(i + 1) * 25}',
+                      style: AppTextStyles.monoMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+
+          const SizedBox(height: AppSpacing.lg),
+          Text('Address', style: AppTextStyles.headlineSmall),
+          const SizedBox(height: AppSpacing.md),
+          SfTextField(
+            controller: _addressController,
+            hint: 'Enter your address',
+            prefixIcon:
+                const Icon(Icons.location_on, color: AppColors.textSecondary),
+          ),
+
+          const SizedBox(height: AppSpacing.lg),
+          Text('Notes (optional)', style: AppTextStyles.headlineSmall),
+          const SizedBox(height: AppSpacing.md),
+          SfTextField(
+            controller: _notesController,
+            hint: 'Any special instructions...',
+            maxLines: 4,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Step 3: Confirm ──
+  Widget _buildStep3() {
+    final selectedDate = _selectedDateIndex != null
+        ? _dates[_selectedDateIndex!]
+        : null;
+    final selectedTime = _selectedTimeIndex != null
+        ? _timeSlots[_selectedTimeIndex!]
+        : null;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.xxl),
+      child: SfCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Booking Summary', style: AppTextStyles.headlineSmall),
+            const SizedBox(height: AppSpacing.xxl),
+
+            // Details
+            _SummaryRow(
+              icon: Icons.calendar_today,
+              label: 'Date',
+              value: selectedDate != null
+                  ? '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}'
+                  : 'Not selected',
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _SummaryRow(
+              icon: Icons.access_time,
+              label: 'Time',
+              value: selectedTime ?? 'Not selected',
+              isMono: true,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _SummaryRow(
+              icon: Icons.build_rounded,
+              label: 'Service',
+              value: _selectedServiceIndex != null
+                  ? 'Service ${_selectedServiceIndex! + 1}'
+                  : 'Not selected',
+            ),
+            if (_addressController.text.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _SummaryRow(
+                icon: Icons.location_on,
+                label: 'Address',
+                value: _addressController.text,
+              ),
+            ],
+            if (_notesController.text.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _SummaryRow(
+                icon: Icons.note,
+                label: 'Notes',
+                value: _notesController.text,
+              ),
+            ],
+
+            const SizedBox(height: AppSpacing.xxl),
+            const Divider(),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Estimated Price', style: AppTextStyles.titleMedium),
+                Text(
+                  _selectedServiceIndex != null
+                      ? '\$${(_selectedServiceIndex! + 1) * 25}'
+                      : '--',
+                  style: AppTextStyles.monoLarge,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool isMono;
+
+  const _SummaryRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.isMono = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.amber, size: 20),
+        const SizedBox(width: AppSpacing.md),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: AppTextStyles.labelSmall),
+            Text(
+              value,
+              style: isMono
+                  ? AppTextStyles.monoSmall
+                      .copyWith(color: AppColors.textPrimary)
+                  : AppTextStyles.titleSmall,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

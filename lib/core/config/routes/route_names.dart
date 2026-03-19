@@ -4,11 +4,9 @@ class RouteNames {
 
   // Auth
   static const String login = 'login';
-  static const String register = 'register';
 
   // Home / Categories
   static const String home = 'home';
-  static const String categorySelection = 'categorySelection';
 
   // Providers
   static const String providerList = 'providerList';

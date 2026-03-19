@@ -10,6 +10,9 @@ class CategoryModel extends CategoryEntity {
     required super.name,
     super.description,
     @JsonKey(name: 'icon_url') super.iconUrl,
+    super.emoji,
+    @JsonKey(name: 'color_value') super.colorValue,
+    @JsonKey(name: 'provider_count') super.providerCount,
   });
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) =>

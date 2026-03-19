@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/config/theme/app_colors.dart';
+import '../../../../../core/config/theme/app_spacing.dart';
+import '../../../../../core/config/theme/app_text_styles.dart';
+import '../../../../../core/widgets/sf_avatar.dart';
+import '../../../../../core/widgets/sf_card.dart';
+import '../../../../../core/widgets/sf_outlined_button.dart';
+import '../../../../../core/widgets/sf_status_badge.dart';
 import '../../../domain/entities/booking_entity.dart';
 
-/// Card widget displaying a booking summary.
+/// Card widget displaying a booking with status, details, and actions.
 class BookingCard extends StatelessWidget {
   final BookingEntity booking;
 
@@ -9,70 +16,146 @@ class BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  booking.providerName,
-                  style: Theme.of(context).textTheme.titleSmall,
+    final isUpcoming = booking.status == BookingStatus.pending ||
+        booking.status == BookingStatus.confirmed ||
+        booking.status == BookingStatus.inProgress;
+
+    return SfCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Status + Booking ID
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SfStatusBadge(status: booking.status),
+              Text(
+                '#${booking.id.substring(0, 8).toUpperCase()}',
+                style: AppTextStyles.monoSmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Provider info
+          Row(
+            children: [
+              SfAvatar(
+                imageUrl: booking.providerAvatarUrl,
+                size: 52,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(booking.providerName,
+                        style: AppTextStyles.titleMedium),
+                    Text(
+                      booking.serviceType ?? booking.categoryName,
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ],
                 ),
-                _StatusChip(status: booking.status),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Details section
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.offWhite,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Column(
+              children: [
+                _DetailRow(
+                  icon: Icons.calendar_today,
+                  label:
+                      '${booking.scheduledAt.day}/${booking.scheduledAt.month}/${booking.scheduledAt.year}',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _DetailRow(
+                  icon: Icons.access_time,
+                  label: booking.timeSlot ??
+                      '${booking.scheduledAt.hour.toString().padLeft(2, '0')}'
+                          ':${booking.scheduledAt.minute.toString().padLeft(2, '0')}',
+                  isMono: true,
+                ),
+                if (booking.address != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  _DetailRow(
+                    icon: Icons.location_on,
+                    label: booking.address!,
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              booking.categoryName,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.calendar_today, size: 14),
-                const SizedBox(width: 4),
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Price + Actions
+          Row(
+            children: [
+              if (booking.price != null)
                 Text(
-                  '${booking.scheduledAt.day}/${booking.scheduledAt.month}/${booking.scheduledAt.year}'
-                  '  ${booking.scheduledAt.hour.toString().padLeft(2, '0')}'
-                  ':${booking.scheduledAt.minute.toString().padLeft(2, '0')}',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  '\$${booking.price!.toStringAsFixed(0)}',
+                  style: AppTextStyles.monoLarge,
                 ),
+              const Spacer(),
+              if (isUpcoming) ...[
+                SfOutlinedButton(
+                  text: 'Cancel',
+                  color: AppColors.coral,
+                  onPressed: () {},
+                ),
+                const SizedBox(width: AppSpacing.sm),
               ],
-            ),
-          ],
-        ),
+              SfOutlinedButton(
+                text: isUpcoming ? 'View' : 'Rebook',
+                color: isUpcoming ? AppColors.navy : AppColors.amber,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  final BookingStatus status;
+class _DetailRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isMono;
 
-  const _StatusChip({required this.status});
-
-  Color get _color => switch (status) {
-        BookingStatus.pending => Colors.orange,
-        BookingStatus.confirmed => Colors.blue,
-        BookingStatus.inProgress => Colors.indigo,
-        BookingStatus.completed => Colors.green,
-        BookingStatus.cancelled => Colors.red,
-      };
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    this.isMono = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Chip(
-      label: Text(
-        status.name,
-        style: const TextStyle(fontSize: 11, color: Colors.white),
-      ),
-      backgroundColor: _color,
-      padding: EdgeInsets.zero,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: AppColors.amber),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            label,
+            style: isMono
+                ? AppTextStyles.monoSmall
+                    .copyWith(color: AppColors.textPrimary)
+                : AppTextStyles.bodySmall
+                    .copyWith(color: AppColors.textPrimary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

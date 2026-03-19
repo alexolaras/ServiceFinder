@@ -63,16 +63,11 @@ import '../../features/profile/domain/usecases/update_profile_usecase.dart';
 final sl = GetIt.instance;
 
 Future<void> initDependencies() async {
-  // ════════════════════════════════════════════════
-  //  External
-  // ════════════════════════════════════════════════
+  
   final sharedPrefs = await SharedPreferences.getInstance();
   sl.registerLazySingleton(() => sharedPrefs);
   sl.registerLazySingleton(() => Connectivity());
 
-  // ════════════════════════════════════════════════
-  //  Core
-  // ════════════════════════════════════════════════
   sl.registerLazySingleton(() => SecureStorage());
   sl.registerLazySingleton(() => LocalStorage(prefs: sl()));
   sl.registerLazySingleton(() => ApiInterceptor(secureStorage: sl()));
@@ -81,9 +76,6 @@ Future<void> initDependencies() async {
     () => NetworkInfoImpl(connectivity: sl()),
   );
 
-  // ════════════════════════════════════════════════
-  //  Auth
-  // ════════════════════════════════════════════════
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(apiClient: sl()),
   );
@@ -108,9 +100,6 @@ Future<void> initDependencies() async {
         getCachedUserUseCase: sl(),
       ));
 
-  // ════════════════════════════════════════════════
-  //  Service Categories
-  // ════════════════════════════════════════════════
   sl.registerLazySingleton<CategoryRemoteDataSource>(
     () => CategoryRemoteDataSourceImpl(apiClient: sl()),
   );
@@ -123,9 +112,6 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => GetCategoriesUseCase(sl()));
   sl.registerFactory(() => CategoryBloc(getCategoriesUseCase: sl()));
 
-  // ════════════════════════════════════════════════
-  //  Providers
-  // ════════════════════════════════════════════════
   sl.registerLazySingleton<ProviderRemoteDataSource>(
     () => ProviderRemoteDataSourceImpl(apiClient: sl()),
   );
@@ -148,9 +134,6 @@ Future<void> initDependencies() async {
       ));
   sl.registerFactory(() => ProviderFilterCubit());
 
-  // ════════════════════════════════════════════════
-  //  Map
-  // ════════════════════════════════════════════════
   sl.registerLazySingleton<LocationDataSource>(
     () => LocationDataSourceImpl(),
   );
@@ -164,9 +147,6 @@ Future<void> initDependencies() async {
         getProvidersOnMapUseCase: sl(),
       ));
 
-  // ════════════════════════════════════════════════
-  //  Bookings
-  // ════════════════════════════════════════════════
   sl.registerLazySingleton<BookingRemoteDataSource>(
     () => BookingRemoteDataSourceImpl(apiClient: sl()),
   );
@@ -185,9 +165,6 @@ Future<void> initDependencies() async {
         cancelBookingUseCase: sl(),
       ));
 
-  // ════════════════════════════════════════════════
-  //  Profile
-  // ════════════════════════════════════════════════
   sl.registerLazySingleton<ProfileRemoteDataSource>(
     () => ProfileRemoteDataSourceImpl(apiClient: sl()),
   );

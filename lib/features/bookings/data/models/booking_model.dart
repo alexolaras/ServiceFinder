@@ -15,6 +15,11 @@ class BookingModel extends BookingEntity {
     required super.status,
     super.notes,
     @JsonKey(name: 'created_at') required super.createdAt,
+    @JsonKey(name: 'provider_avatar_url') super.providerAvatarUrl,
+    @JsonKey(name: 'service_type') super.serviceType,
+    super.address,
+    super.price,
+    @JsonKey(name: 'time_slot') super.timeSlot,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) =>

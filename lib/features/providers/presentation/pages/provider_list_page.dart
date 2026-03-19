@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/config/routes/route_names.dart';
+import '../../../../core/config/theme/app_colors.dart';
+import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/widgets/sf_chip.dart';
+import '../../../../core/widgets/sf_empty_state.dart';
 import '../bloc/provider_filter_cubit.dart';
 import '../bloc/provider_filter_state.dart';
 import '../bloc/provider_list_bloc.dart';
@@ -20,6 +26,8 @@ class ProviderListPage extends StatefulWidget {
 }
 
 class _ProviderListPageState extends State<ProviderListPage> {
+  int _activeFilterIndex = 0;
+
   @override
   void initState() {
     super.initState();
@@ -38,66 +46,181 @@ class _ProviderListPageState extends State<ProviderListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Service Providers'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.map_outlined),
-            tooltip: 'Map view',
-            onPressed: () => context.goNamed(RouteNames.map),
-          ),
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            tooltip: 'Filters',
-            onPressed: () => _showFilterSheet(context),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.offWhite,
       body: BlocListener<ProviderFilterCubit, ProviderFilterState>(
         listener: (context, filterState) => _fetchProviders(),
-        child: BlocBuilder<ProviderListBloc, ProviderListState>(
-          builder: (context, state) {
-            if (state is ProviderListLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (state is ProviderListError) {
-              return Center(
+        child: CustomScrollView(
+          slivers: [
+            // ── Sticky Header ──
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.only(
+                  top: MediaQuery.of(context).padding.top + AppSpacing.lg,
+                  left: AppSpacing.xxl,
+                  right: AppSpacing.xxl,
+                  bottom: AppSpacing.lg,
+                ),
+                decoration: const BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(AppRadius.xl),
+                  ),
+                ),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(state.message),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: _fetchProviders,
-                      child: const Text('Retry'),
+                    // Back + title row
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => context.pop(),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.offWhite,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.arrow_back,
+                                size: 20, color: AppColors.navy),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Service Providers',
+                                  style: AppTextStyles.headlineSmall),
+                              BlocBuilder<ProviderListBloc, ProviderListState>(
+                                builder: (context, state) {
+                                  final count = state is ProviderListLoaded
+                                      ? state.providers.length
+                                      : 0;
+                                  return Text(
+                                    '$count providers',
+                                    style: AppTextStyles.bodySmall,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Filter chips
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final (i, label) in [
+                            'Nearest',
+                            'Top Rated',
+                            'Price',
+                            'More Filters'
+                          ].indexed)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: SfChip(
+                                label: label,
+                                isActive: _activeFilterIndex == i,
+                                icon: i == 3 ? Icons.tune_rounded : null,
+                                onTap: () {
+                                  if (i == 3) {
+                                    _showFilterSheet(context);
+                                  } else {
+                                    setState(
+                                        () => _activeFilterIndex = i);
+                                  }
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              );
-            }
-            if (state is ProviderListLoaded) {
-              if (state.providers.isEmpty) {
-                return const Center(
-                  child: Text('No providers found. Try adjusting your filters.'),
-                );
-              }
-              return ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: state.providers.length,
-                itemBuilder: (context, index) {
-                  final provider = state.providers[index];
-                  return ProviderCard(
-                    provider: provider,
-                    onTap: () => context.goNamed(
-                      RouteNames.providerDetail,
-                      pathParameters: {'providerId': provider.id},
+              ),
+            ),
+
+            const SliverToBoxAdapter(
+                child: SizedBox(height: AppSpacing.lg)),
+
+            // ── Provider List ──
+            BlocBuilder<ProviderListBloc, ProviderListState>(
+              builder: (context, state) {
+                if (state is ProviderListLoading) {
+                  return const SliverFillRemaining(
+                    child: Center(
+                      child:
+                          CircularProgressIndicator(color: AppColors.amber),
                     ),
                   );
-                },
-              );
-            }
-            return const SizedBox.shrink();
-          },
+                }
+                if (state is ProviderListError) {
+                  return SliverFillRemaining(
+                    child: SfEmptyState(
+                      icon: Icons.error_outline,
+                      title: 'Something went wrong',
+                      description: state.message,
+                      actionText: 'Retry',
+                      onAction: _fetchProviders,
+                    ),
+                  );
+                }
+                if (state is ProviderListLoaded) {
+                  if (state.providers.isEmpty) {
+                    return const SliverFillRemaining(
+                      child: SfEmptyState(
+                        icon: Icons.search_off,
+                        title: 'No providers found',
+                        description: 'Try adjusting your filters.',
+                      ),
+                    );
+                  }
+                  return SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xxl),
+                    sliver: SliverList.separated(
+                      itemCount: state.providers.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: AppSpacing.md),
+                      itemBuilder: (context, index) {
+                        final provider = state.providers[index];
+                        return ProviderCard(
+                          provider: provider,
+                          onTap: () => context.goNamed(
+                            RouteNames.providerDetail,
+                            pathParameters: {'providerId': provider.id},
+                          ),
+                          onBook: () => context.goNamed(
+                            RouteNames.bookingForm,
+                            queryParameters: {'providerId': provider.id},
+                          ),
+                        )
+                            .animate()
+                            .fadeIn(
+                              delay: Duration(milliseconds: index * 80),
+                              duration: 400.ms,
+                            )
+                            .slideY(
+                              begin: 0.05,
+                              delay: Duration(milliseconds: index * 80),
+                              duration: 400.ms,
+                            );
+                      },
+                    ),
+                  );
+                }
+                return const SliverToBoxAdapter(child: SizedBox.shrink());
+              },
+            ),
+
+            const SliverToBoxAdapter(
+                child: SizedBox(height: AppSpacing.xxxl)),
+          ],
         ),
       ),
     );
@@ -107,9 +230,6 @@ class _ProviderListPageState extends State<ProviderListPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
       builder: (_) => BlocProvider.value(
         value: context.read<ProviderFilterCubit>(),
         child: const FilterBottomSheet(),
