@@ -1,4 +1,3 @@
-/// Thrown when a server request fails.
 class ServerException implements Exception {
   final String message;
   final int? statusCode;
@@ -9,7 +8,6 @@ class ServerException implements Exception {
   String toString() => 'ServerException($statusCode): $message';
 }
 
-/// Thrown when a local cache operation fails.
 class CacheException implements Exception {
   final String message;
 
@@ -19,7 +17,6 @@ class CacheException implements Exception {
   String toString() => 'CacheException: $message';
 }
 
-/// Thrown when there is no network connection.
 class NetworkException implements Exception {
   const NetworkException();
 
@@ -27,7 +24,6 @@ class NetworkException implements Exception {
   String toString() => 'NetworkException: No internet connection';
 }
 
-/// Thrown when location services are unavailable or permission denied.
 class LocationException implements Exception {
   final String message;
 

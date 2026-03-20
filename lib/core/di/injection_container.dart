@@ -9,6 +9,7 @@ import '../storage/secure_storage.dart';
 
 // Feature imports – Auth
 import '../../features/auth/data/datasources/auth_remote_datasource.dart';
+import '../../features/auth/data/datasources/auth_mock_datasource.dart';
 import '../../features/auth/data/datasources/auth_local_datasource.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
@@ -20,6 +21,7 @@ import '../../features/auth/presentation/bloc/auth_bloc.dart';
 
 // Feature imports – Service Categories
 import '../../features/service_categories/data/datasources/category_remote_datasource.dart';
+import '../../features/service_categories/data/datasources/category_mock_datasource.dart';
 import '../../features/service_categories/data/repositories/category_repository_impl.dart';
 import '../../features/service_categories/domain/repositories/category_repository.dart';
 import '../../features/service_categories/domain/usecases/get_categories_usecase.dart';
@@ -27,6 +29,7 @@ import '../../features/service_categories/presentation/bloc/category_bloc.dart';
 
 // Feature imports – Providers
 import '../../features/providers/data/datasources/provider_remote_datasource.dart';
+import '../../features/providers/data/datasources/provider_mock_datasource.dart';
 import '../../features/providers/data/datasources/provider_local_datasource.dart';
 import '../../features/providers/data/repositories/provider_repository_impl.dart';
 import '../../features/providers/domain/repositories/provider_repository.dart';
@@ -46,6 +49,7 @@ import '../../features/map/presentation/bloc/map_bloc.dart';
 
 // Feature imports – Bookings
 import '../../features/bookings/data/datasources/booking_remote_datasource.dart';
+import '../../features/bookings/data/datasources/booking_mock_datasource.dart';
 import '../../features/bookings/data/repositories/booking_repository_impl.dart';
 import '../../features/bookings/domain/repositories/booking_repository.dart';
 import '../../features/bookings/domain/usecases/create_booking_usecase.dart';
@@ -77,7 +81,7 @@ Future<void> initDependencies() async {
   );
 
   sl.registerLazySingleton<AuthRemoteDataSource>(
-    () => AuthRemoteDataSourceImpl(apiClient: sl()),
+    () => AuthMockDataSource(),
   );
   sl.registerLazySingleton<AuthLocalDataSource>(
     () => AuthLocalDataSourceImpl(localStorage: sl(), secureStorage: sl()),
@@ -101,7 +105,7 @@ Future<void> initDependencies() async {
       ));
 
   sl.registerLazySingleton<CategoryRemoteDataSource>(
-    () => CategoryRemoteDataSourceImpl(apiClient: sl()),
+    () => CategoryMockDataSource(),
   );
   sl.registerLazySingleton<CategoryRepository>(
     () => CategoryRepositoryImpl(
@@ -113,7 +117,7 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => CategoryBloc(getCategoriesUseCase: sl()));
 
   sl.registerLazySingleton<ProviderRemoteDataSource>(
-    () => ProviderRemoteDataSourceImpl(apiClient: sl()),
+    () => ProviderMockDataSource(),
   );
   sl.registerLazySingleton<ProviderLocalDataSource>(
     () => ProviderLocalDataSourceImpl(localStorage: sl()),
@@ -148,7 +152,7 @@ Future<void> initDependencies() async {
       ));
 
   sl.registerLazySingleton<BookingRemoteDataSource>(
-    () => BookingRemoteDataSourceImpl(apiClient: sl()),
+    () => BookingMockDataSource(),
   );
   sl.registerLazySingleton<BookingRepository>(
     () => BookingRepositoryImpl(

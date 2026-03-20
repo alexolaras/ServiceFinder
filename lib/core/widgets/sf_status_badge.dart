@@ -30,7 +30,7 @@ class SfStatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: _color.withValues(alpha: 0.15),
+        color: _color,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -38,7 +38,7 @@ class SfStatusBadge extends StatelessWidget {
         style: GoogleFonts.plusJakartaSans(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: _color,
+          color: Colors.white,
         ),
       ),
     );

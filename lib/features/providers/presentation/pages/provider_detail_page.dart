@@ -4,6 +4,7 @@ import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/mock_data/mock_providers.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
@@ -20,7 +21,18 @@ class ProviderDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TODO: Load provider detail via BLoC using providerId
+    final provider =
+        MockProviders.all.where((p) => p.id == providerId).firstOrNull;
+
+    if (provider == null) {
+      return const Scaffold(
+        body: Center(child: Text('Provider not found')),
+      );
+    }
+
+    final todayIndex = DateTime.now().weekday - 1; // Mon=0 … Sun=6
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: Stack(
@@ -29,57 +41,82 @@ class ProviderDetailPage extends StatelessWidget {
             slivers: [
               // ── Hero Section ──
               SliverAppBar(
-                expandedHeight: 256,
+                expandedHeight: 280,
                 pinned: true,
                 backgroundColor: AppColors.navy,
-                leading: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: GestureDetector(
-                    onTap: () => context.pop(),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.arrow_back,
-                          color: AppColors.white),
-                    ),
-                  ),
-                ),
+                automaticallyImplyLeading: false,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      // Cover image placeholder
+                      // Cover image
+                      if (provider.coverImageUrl != null)
+                        Image.network(
+                          provider.coverImageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: const Color(0xFF1A3D63),
+                            child: const Icon(Icons.image,
+                                size: 64, color: Colors.white24),
+                          ),
+                        )
+                      else
+                        Container(
+                          color: const Color(0xFF1A3D63),
+                          child: const Icon(Icons.image,
+                              size: 64, color: Colors.white24),
+                        ),
+                      // Gradient overlay: transparent → black/50
                       Container(
-                        color: AppColors.navy.withValues(alpha: 0.8),
-                        child: const Icon(Icons.image,
-                            size: 60, color: Colors.white24),
-                      ),
-                      // Gradient overlay
-                      Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              AppColors.navy.withValues(alpha: 0.8),
+                              Color(0x80000000),
                             ],
                           ),
                         ),
                       ),
-                      // Provider info overlay
+                      // Back button
+                      Positioned(
+                        top: MediaQuery.of(context).padding.top + 8,
+                        left: 16,
+                        child: GestureDetector(
+                          onTap: () => context.pop(),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.white.withValues(alpha: 0.9),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.1),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(Icons.arrow_back_ios_new_rounded,
+                                color: AppColors.navy, size: 18),
+                          ),
+                        ),
+                      ),
+                      // Avatar + name at bottom of hero
                       Positioned(
                         bottom: 16,
                         left: AppSpacing.xxl,
                         right: AppSpacing.xxl,
                         child: Row(
                           children: [
-                            const SfAvatar(
+                            SfAvatar(
                               size: 80,
+                              imageUrl: provider.avatarUrl,
                               showBorder: true,
                               showAvailability: true,
+                              isAvailable: provider.isAvailable,
                             ),
                             const SizedBox(width: AppSpacing.lg),
                             Expanded(
@@ -89,22 +126,31 @@ class ProviderDetailPage extends StatelessWidget {
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
-                                        'Provider Name',
-                                        style: AppTextStyles.titleLarge
-                                            .copyWith(color: AppColors.white),
+                                      Flexible(
+                                        child: Text(
+                                          provider.name,
+                                          style: AppTextStyles.titleLarge
+                                              .copyWith(
+                                                  color: AppColors.white),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                      const SizedBox(width: 6),
-                                      const Icon(Icons.check_circle,
-                                          color: AppColors.emerald, size: 18),
+                                      if (provider.verified) ...[
+                                        const SizedBox(width: 6),
+                                        const Icon(Icons.check_circle,
+                                            color: AppColors.emerald,
+                                            size: 18),
+                                      ],
                                     ],
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Specialty',
-                                    style: AppTextStyles.bodyMedium
-                                        .copyWith(color: Colors.white70),
-                                  ),
+                                  if (provider.specialty != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      provider.specialty!,
+                                      style: AppTextStyles.bodyMedium
+                                          .copyWith(color: Colors.white70),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -120,40 +166,39 @@ class ProviderDetailPage extends StatelessWidget {
               SliverToBoxAdapter(
                 child: Container(
                   margin: const EdgeInsets.all(AppSpacing.xxl),
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     boxShadow: AppShadows.card,
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Expanded(
                         child: SfStatColumn(
                           icon: Icons.star_rounded,
-                          value: '4.8',
-                          label: '124 reviews',
+                          value: provider.rating.toStringAsFixed(1),
+                          label: '${provider.reviewCount} reviews',
                         ),
                       ),
-                      SizedBox(
-                        height: 40,
-                        child: VerticalDivider(width: 1),
-                      ),
+                      Container(
+                          width: 1, height: 48, color: Colors.grey.shade200),
                       Expanded(
                         child: SfStatColumn(
                           icon: Icons.location_on,
-                          value: '2.5 km',
+                          value: provider.distanceKm != null
+                              ? '${provider.distanceKm!.toStringAsFixed(1)} km'
+                              : '—',
                           label: 'Distance',
                         ),
                       ),
-                      SizedBox(
-                        height: 40,
-                        child: VerticalDivider(width: 1),
-                      ),
+                      Container(
+                          width: 1, height: 48, color: Colors.grey.shade200),
                       Expanded(
                         child: SfStatColumn(
                           icon: Icons.attach_money,
-                          value: '\$\$',
+                          value: provider.priceRangeDisplay,
                           label: 'Price Range',
                         ),
                       ),
@@ -173,7 +218,9 @@ class ProviderDetailPage extends StatelessWidget {
                       Text('About', style: AppTextStyles.headlineSmall),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        'Provider bio and description will be loaded here. This section describes the provider\'s experience, specializations, and approach to their work.',
+                        provider.bio ??
+                            provider.description ??
+                            'No description available.',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.textPrimary,
                           height: 1.5,
@@ -185,52 +232,60 @@ class ProviderDetailPage extends StatelessWidget {
               ),
 
               // ── Services Section ──
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    left: AppSpacing.xxl,
-                    right: AppSpacing.xxl,
-                    top: AppSpacing.xxl,
+              if (provider.services.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.xxl,
+                      right: AppSpacing.xxl,
+                      top: AppSpacing.xxl,
+                    ),
+                    child: SfSectionHeader(title: 'Services'),
                   ),
-                  child: SfSectionHeader(title: 'Services'),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 90,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xxl, vertical: AppSpacing.sm),
-                    itemCount: 4,
-                    itemBuilder: (_, index) => Container(
-                      width: 180,
-                      margin: const EdgeInsets.only(right: AppSpacing.md),
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      decoration: BoxDecoration(
-                        color: AppColors.offWhite,
-                        borderRadius:
-                            BorderRadius.circular(AppRadius.lg),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Service ${index + 1}',
-                              style: AppTextStyles.titleSmall),
-                          const SizedBox(height: 4),
-                          Text(
-                            'from \$${(index + 1) * 25}',
-                            style: AppTextStyles.monoSmall.copyWith(
-                              color: AppColors.amber,
-                            ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 90,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xxl,
+                          vertical: AppSpacing.sm),
+                      itemCount: provider.services.length,
+                      itemBuilder: (_, index) {
+                        final service = provider.services[index];
+                        return Container(
+                          width: 180,
+                          margin:
+                              const EdgeInsets.only(right: AppSpacing.md),
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          decoration: BoxDecoration(
+                            color: AppColors.offWhite,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.lg),
                           ),
-                        ],
-                      ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(service.name,
+                                  style: AppTextStyles.titleSmall,
+                                  overflow: TextOverflow.ellipsis),
+                              const SizedBox(height: 4),
+                              Text(
+                                'from \$${service.basePrice.toStringAsFixed(0)}',
+                                style: AppTextStyles.monoSmall.copyWith(
+                                  color: AppColors.amber,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
-              ),
+              ],
 
               // ── Weekly Availability ──
               SliverToBoxAdapter(
@@ -242,54 +297,11 @@ class ProviderDetailPage extends StatelessWidget {
                       Text('Availability',
                           style: AppTextStyles.headlineSmall),
                       const SizedBox(height: AppSpacing.lg),
-                      for (final day in [
-                        'Mon',
-                        'Tue',
-                        'Wed',
-                        'Thu',
-                        'Fri',
-                        'Sat',
-                        'Sun'
-                      ])
-                        Padding(
-                          padding:
-                              const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 40,
-                                child: Text(day,
-                                    style: AppTextStyles.titleSmall),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Wrap(
-                                  spacing: 8,
-                                  children: ['09:00', '11:00', '14:00']
-                                      .map((time) => Container(
-                                            padding:
-                                                const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 6,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.white,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      AppRadius.full),
-                                              border: Border.all(
-                                                  color: AppColors.border),
-                                            ),
-                                            child: Text(
-                                              time,
-                                              style: AppTextStyles.monoSmall,
-                                            ),
-                                          ))
-                                      .toList(),
-                                ),
-                              ),
-                            ],
-                          ),
+                      for (var i = 0; i < days.length; i++)
+                        _AvailabilityRow(
+                          day: days[i],
+                          isToday: i == todayIndex,
+                          times: provider.availability[days[i]] ?? const [],
                         ),
                     ],
                   ),
@@ -297,61 +309,72 @@ class ProviderDetailPage extends StatelessWidget {
               ),
 
               // ── Reviews Section ──
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xxl),
-                  child: SfSectionHeader(
-                    title: 'Reviews',
-                    actionText: 'See All',
-                    onAction: () {},
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.all(AppSpacing.xxl),
-                sliver: SliverList.separated(
-                  itemCount: 3,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: AppSpacing.md),
-                  itemBuilder: (_, index) => SfCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const SfAvatar(size: 40),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text('User ${index + 1}',
-                                      style: AppTextStyles.titleSmall),
-                                  const SfRatingRow(rating: 4.5),
-                                ],
-                              ),
-                            ),
-                            Text('2 days ago',
-                                style: AppTextStyles.bodySmall),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'Great service! Very professional and on time.',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
+              if (provider.reviews.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xxl),
+                    child: SfSectionHeader(
+                      title: 'Reviews',
+                      actionText: 'See All',
+                      onAction: () {},
                     ),
                   ),
                 ),
-              ),
+                SliverPadding(
+                  padding: const EdgeInsets.all(AppSpacing.xxl),
+                  sliver: SliverList.separated(
+                    itemCount: provider.reviews.length,
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(height: AppSpacing.md),
+                    itemBuilder: (_, index) {
+                      final review = provider.reviews[index];
+                      return SfCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                SfAvatar(
+                                    size: 40,
+                                    imageUrl: review.userAvatar),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(review.userName,
+                                          style:
+                                              AppTextStyles.titleSmall),
+                                      SfRatingRow(
+                                          rating: review.rating),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  '${review.date.day}/${review.date.month}/${review.date.year}',
+                                  style: AppTextStyles.bodySmall,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              review.comment,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
 
               // Bottom padding for sticky bar
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
             ],
           ),
 
@@ -359,7 +382,7 @@ class ProviderDetailPage extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            bottom: 0,
+            bottom: 16,
             child: SfStickyBottomBar(
               child: Row(
                 children: [
@@ -369,7 +392,12 @@ class ProviderDetailPage extends StatelessWidget {
                     children: [
                       Text('Starting from',
                           style: AppTextStyles.bodySmall),
-                      Text('\$25', style: AppTextStyles.monoLarge),
+                      Text(
+                        provider.priceMin != null
+                            ? '\$${provider.priceMin!.toStringAsFixed(0)}'
+                            : r'$—',
+                        style: AppTextStyles.monoLarge,
+                      ),
                     ],
                   ),
                   const SizedBox(width: AppSpacing.lg),
@@ -379,6 +407,10 @@ class ProviderDetailPage extends StatelessWidget {
                       onPressed: () => context.goNamed(
                         RouteNames.bookingForm,
                         queryParameters: {'providerId': providerId},
+                        extra: {
+                          'providerName': provider.name,
+                          'providerRating': provider.rating,
+                        },
                       ),
                     ),
                   ),
@@ -386,6 +418,99 @@ class ProviderDetailPage extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AvailabilityRow extends StatelessWidget {
+  final String day;
+  final bool isToday;
+  final List<String> times;
+
+  const _AvailabilityRow({
+    required this.day,
+    required this.isToday,
+    required this.times,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      decoration: isToday
+          ? BoxDecoration(
+              color: AppColors.amber.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.amber, width: 1.5),
+            )
+          : null,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 36,
+            child: Text(
+              day,
+              style: AppTextStyles.titleSmall.copyWith(
+                color: isToday ? AppColors.amber : AppColors.textPrimary,
+              ),
+            ),
+          ),
+          if (isToday) ...[
+            const SizedBox(width: 6),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.amber,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
+              child: Text(
+                'Today',
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.white,
+                  fontSize: 10,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ] else
+            const SizedBox(width: AppSpacing.md),
+          if (times.isEmpty)
+            Text('Unavailable',
+                style: AppTextStyles.bodySmall
+                    .copyWith(color: AppColors.textSecondary))
+          else
+            Expanded(
+              child: Wrap(
+                spacing: 8,
+                children: times
+                    .map((time) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.full),
+                            border: Border.all(
+                              color: isToday
+                                  ? AppColors.amber.withValues(alpha: 0.4)
+                                  : AppColors.border,
+                            ),
+                          ),
+                          child: Text(
+                            time,
+                            style: AppTextStyles.monoSmall,
+                          ),
+                        ))
+                    .toList(),
+              ),
+            ),
         ],
       ),
     );

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
-import '../../../../core/widgets/sf_empty_state.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../bloc/booking_bloc.dart';
 import '../bloc/booking_event.dart';
@@ -142,20 +142,9 @@ class _BookingListPageState extends State<BookingListPage> {
                 final filtered = _filterBookings(state.bookings);
                 if (filtered.isEmpty) {
                   return SliverFillRemaining(
-                    child: SfEmptyState(
-                      icon: Icons.calendar_today,
-                      title: _activeTab == 0
-                          ? 'No upcoming bookings'
-                          : _activeTab == 1
-                              ? 'No past bookings'
-                              : 'No cancelled bookings',
-                      description: _activeTab == 0
-                          ? 'Book a service to get started'
-                          : null,
-                      actionText: _activeTab == 0 ? 'Browse Services' : null,
-                      onAction: _activeTab == 0
-                          ? () => context.goNamed(RouteNames.home)
-                          : null,
+                    child: _BookingsEmptyState(
+                      activeTab: _activeTab,
+                      onBrowse: () => context.goNamed(RouteNames.home),
                     ),
                   );
                 }
@@ -164,7 +153,7 @@ class _BookingListPageState extends State<BookingListPage> {
                       const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
                   sliver: SliverList.separated(
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (context, _) =>
                         const SizedBox(height: AppSpacing.md),
                     itemBuilder: (context, index) {
                       return BookingCard(booking: filtered[index])
@@ -189,6 +178,94 @@ class _BookingListPageState extends State<BookingListPage> {
           const SliverToBoxAdapter(
               child: SizedBox(height: AppSpacing.xxxl)),
         ],
+      ),
+    );
+  }
+}
+
+// ── Custom Empty State ────────────────────────────────────────────────────────
+
+class _BookingsEmptyState extends StatelessWidget {
+  final int activeTab;
+  final VoidCallback onBrowse;
+
+  const _BookingsEmptyState({required this.activeTab, required this.onBrowse});
+
+  static const String _calendarSvg = '''
+<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="40" y="40" width="120" height="120" rx="12" stroke="#0F2A4A" stroke-width="3"/>
+  <line x1="40" y1="70" x2="160" y2="70" stroke="#0F2A4A" stroke-width="3"/>
+  <circle cx="70" cy="100" r="8" fill="#F5A623"/>
+  <circle cx="100" cy="100" r="8" fill="#F5A623"/>
+  <circle cx="130" cy="100" r="8" fill="#F5A623"/>
+  <circle cx="70" cy="130" r="8" fill="#F5A623"/>
+  <circle cx="100" cy="130" r="8" fill="#F5A623"/>
+  <path d="M125 135 L135 125 M125 125 L135 135" stroke="#E8635A" stroke-width="3" stroke-linecap="round"/>
+</svg>
+''';
+
+  @override
+  Widget build(BuildContext context) {
+    final tabLabel =
+        activeTab == 0 ? 'upcoming' : activeTab == 1 ? 'past' : 'cancelled';
+    final description = activeTab == 0
+        ? "You don't have any upcoming bookings yet."
+        : activeTab == 1
+            ? "You haven't completed any bookings yet."
+            : "You don't have any cancelled bookings.";
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xxxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Opacity(
+              opacity: 0.3,
+              child: SvgPicture.string(
+                _calendarSvg,
+                width: 128,
+                height: 128,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            Text(
+              'No $tabLabel bookings',
+              style: AppTextStyles.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              description,
+              style: AppTextStyles.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            if (activeTab == 0) ...[
+              const SizedBox(height: AppSpacing.xxl),
+              SizedBox(
+                height: 44,
+                child: ElevatedButton(
+                  onPressed: onBrowse,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.amber,
+                    foregroundColor: AppColors.white,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                  ),
+                  child: Text(
+                    'Browse Services',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

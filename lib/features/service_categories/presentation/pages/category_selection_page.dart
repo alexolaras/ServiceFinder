@@ -53,11 +53,18 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                 right: AppSpacing.xxl,
                 bottom: AppSpacing.xxl,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.white,
-                borderRadius: BorderRadius.vertical(
+                borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(AppRadius.xl),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 20,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +117,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.lg),
               child: SfSectionHeader(
-                title: 'Categories',
+                title: 'Browse Services',
                 actionText: 'See All',
                 onAction: () {},
               ),
@@ -178,7 +185,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.lg),
               child: SfSectionHeader(
-                title: 'Nearby',
+                title: 'Available Nearby',
                 actionText: 'See All',
                 onAction: () {},
               ),
@@ -188,7 +195,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
           // Nearby providers horizontal scroll
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 200,
+              height: 215,
               child: BlocBuilder<ProviderListBloc, ProviderListState>(
                 builder: (context, state) {
                   if (state is ProviderListLoading) {
@@ -216,7 +223,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                               pathParameters: {'providerId': provider.id},
                             ),
                             child: SizedBox(
-                              width: 260,
+                              width: 280,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [

@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-/// Base failure class used in the domain layer via [Either].
 sealed class Failure extends Equatable {
   final String message;
 

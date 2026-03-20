@@ -15,8 +15,15 @@ import '../bloc/booking_state.dart';
 
 class BookingFormPage extends StatefulWidget {
   final String providerId;
+  final String? providerName;
+  final double? providerRating;
 
-  const BookingFormPage({super.key, required this.providerId});
+  const BookingFormPage({
+    super.key,
+    required this.providerId,
+    this.providerName,
+    this.providerRating,
+  });
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -107,6 +114,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
       body: BlocListener<BookingBloc, BookingState>(
         listener: (context, state) {
           if (state is BookingCreated) {
+            context.read<BookingBloc>().add(const BookingsFetchRequested());
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Booking confirmed!')),
             );
@@ -153,7 +161,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                           children: [
                             Text('Book Service',
                                 style: AppTextStyles.headlineSmall),
-                            Text('Provider',
+                            Text(widget.providerName ?? 'Provider',
                                 style: AppTextStyles.bodySmall),
                           ],
                         ),
@@ -172,7 +180,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                           decoration: BoxDecoration(
                             color: i <= _currentStep
                                 ? AppColors.amber
-                                : AppColors.offWhite,
+                                : AppColors.shimmerBase,
                             borderRadius:
                                 BorderRadius.circular(2),
                           ),
@@ -253,7 +261,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 child: Container(
                   decoration: BoxDecoration(
                     color: isSelected ? AppColors.amber : AppColors.white,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: isToday && !isSelected
                         ? Border.all(color: AppColors.amber, width: 1.5)
                         : null,
@@ -395,6 +403,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
         ? _timeSlots[_selectedTimeIndex!]
         : null;
 
+    final providerName = widget.providerName ?? 'Provider';
+    final providerRating = widget.providerRating ?? 4.8;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.xxl),
       child: SfCard(
@@ -402,7 +413,52 @@ class _BookingFormPageState extends State<BookingFormPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Booking Summary', style: AppTextStyles.headlineSmall),
-            const SizedBox(height: AppSpacing.xxl),
+            const SizedBox(height: AppSpacing.lg),
+
+            // ── Provider info ──
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.navy,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: const Icon(Icons.person_rounded,
+                        color: AppColors.white, size: 24),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(providerName,
+                            style: AppTextStyles.titleSmall),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            const Icon(Icons.star_rounded,
+                                color: AppColors.amber, size: 14),
+                            const SizedBox(width: 4),
+                            Text(
+                              providerRating.toStringAsFixed(1),
+                              style: AppTextStyles.labelSmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+            const SizedBox(height: AppSpacing.lg),
 
             // Details
             _SummaryRow(

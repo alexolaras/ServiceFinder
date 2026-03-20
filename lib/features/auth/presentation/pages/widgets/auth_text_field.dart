@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Reusable text field styled for auth screens.
 class AuthTextField extends StatelessWidget {
   final TextEditingController controller;
   final String label;

@@ -26,14 +26,14 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _nameController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   bool _isSignUp = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _nameController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -43,7 +43,7 @@ class _LoginPageState extends State<LoginPage> {
     if (_isSignUp) {
       context.read<AuthBloc>().add(
             AuthRegisterRequested(
-              name: _nameController.text.trim(),
+              name: _emailController.text.split('@').first,
               email: _emailController.text.trim(),
               password: _passwordController.text,
             ),
@@ -56,6 +56,14 @@ class _LoginPageState extends State<LoginPage> {
             ),
           );
     }
+  }
+
+  void _toggleMode() {
+    setState(() {
+      _isSignUp = !_isSignUp;
+      _formKey.currentState?.reset();
+      _confirmPasswordController.clear();
+    });
   }
 
   @override
@@ -82,11 +90,11 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
 
-            // Content
             SafeArea(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xxl),
                   child: Container(
                     constraints: const BoxConstraints(maxWidth: 400),
                     padding: const EdgeInsets.all(AppSpacing.xxxl),
@@ -100,11 +108,11 @@ class _LoginPageState extends State<LoginPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Logo
+                          // ── Logo ──
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Stack(
+                              const Stack(
                                 alignment: Alignment.center,
                                 children: [
                                   Icon(Icons.location_on,
@@ -126,36 +134,9 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(height: AppSpacing.xxl),
 
-                          // Toggle bar
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: AppColors.offWhite,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.full),
-                            ),
-                            child: Row(
-                              children: [
-                                _TabButton(
-                                  label: 'Sign In',
-                                  isActive: !_isSignUp,
-                                  onTap: () =>
-                                      setState(() => _isSignUp = false),
-                                ),
-                                _TabButton(
-                                  label: 'Sign Up',
-                                  isActive: _isSignUp,
-                                  onTap: () =>
-                                      setState(() => _isSignUp = true),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xxl),
-
-                          // Title
+                          // ── Title ──
                           AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
+                            duration: const Duration(milliseconds: 250),
                             child: Text(
                               _isSignUp ? 'Create Account' : 'Welcome Back',
                               key: ValueKey(_isSignUp),
@@ -164,29 +145,16 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(height: AppSpacing.xxl),
 
-                          // Form fields
+                          // ── Fields ──
                           AnimatedSize(
-                            duration: const Duration(milliseconds: 300),
+                            duration: const Duration(milliseconds: 280),
                             curve: Curves.easeInOut,
                             child: Column(
                               children: [
-                                if (_isSignUp) ...[
-                                  SfTextField(
-                                    controller: _nameController,
-                                    hint: 'Full Name',
-                                    prefixIcon: const Icon(
-                                        Icons.person_outline,
-                                        color: AppColors.textSecondary),
-                                    validator: Validators.required,
-                                    textInputAction: TextInputAction.next,
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
-                                ],
                                 SfTextField(
                                   controller: _emailController,
                                   hint: 'Email',
-                                  prefixIcon: const Icon(
-                                      Icons.mail_outline,
+                                  prefixIcon: const Icon(Icons.mail_outline,
                                       color: AppColors.textSecondary),
                                   keyboardType: TextInputType.emailAddress,
                                   validator: Validators.email,
@@ -196,19 +164,40 @@ class _LoginPageState extends State<LoginPage> {
                                 SfTextField(
                                   controller: _passwordController,
                                   hint: 'Password',
-                                  prefixIcon: const Icon(
-                                      Icons.lock_outline,
+                                  prefixIcon: const Icon(Icons.lock_outline,
                                       color: AppColors.textSecondary),
                                   obscureText: true,
                                   validator: Validators.password,
-                                  textInputAction: TextInputAction.done,
+                                  textInputAction: _isSignUp
+                                      ? TextInputAction.next
+                                      : TextInputAction.done,
                                 ),
+                                if (_isSignUp) ...[
+                                  const SizedBox(height: AppSpacing.md),
+                                  SfTextField(
+                                    controller: _confirmPasswordController,
+                                    hint: 'Confirm Password',
+                                    prefixIcon: const Icon(Icons.lock_outline,
+                                        color: AppColors.textSecondary),
+                                    obscureText: true,
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please confirm your password';
+                                      }
+                                      if (value != _passwordController.text) {
+                                        return 'Passwords do not match';
+                                      }
+                                      return null;
+                                    },
+                                    textInputAction: TextInputAction.done,
+                                  ),
+                                ],
                               ],
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xxl),
 
-                          // CTA
+                          // ── Submit button ──
                           BlocBuilder<AuthBloc, AuthState>(
                             builder: (context, state) {
                               return SfGradientButton(
@@ -220,39 +209,79 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(height: AppSpacing.xl),
 
-                          // Divider
+                          // ── "Or continue with" divider ──
                           Row(
                             children: [
-                              const Expanded(
-                                  child: Divider(color: AppColors.offWhite)),
+                              Expanded(
+                                child: Divider(color: Colors.grey.shade200),
+                              ),
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: AppSpacing.md),
-                                child: Text('or',
-                                    style: AppTextStyles.bodySmall),
+                                child: Text(
+                                  'Or continue with',
+                                  style: AppTextStyles.bodySmall,
+                                ),
                               ),
-                              const Expanded(
-                                  child: Divider(color: AppColors.offWhite)),
+                              Expanded(
+                                child: Divider(color: Colors.grey.shade200),
+                              ),
                             ],
                           ),
                           const SizedBox(height: AppSpacing.xl),
 
-                          // Social buttons
-                          SfOutlinedButton(
-                            text: 'Continue with Google',
-                            iconWidget: const Icon(Icons.g_mobiledata,
-                                size: 24, color: AppColors.textPrimary),
-                            color: AppColors.textPrimary,
-                            fullWidth: true,
-                            onPressed: () {},
+                          // ── Social buttons — 2-column grid ──
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SfOutlinedButton(
+                                  text: 'Google',
+                                  iconWidget: const Icon(Icons.g_mobiledata,
+                                      size: 22,
+                                      color: AppColors.textPrimary),
+                                  color: AppColors.textPrimary,
+                                  onPressed: () {},
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: SfOutlinedButton(
+                                  text: 'Apple',
+                                  icon: Icons.apple,
+                                  color: AppColors.textPrimary,
+                                  onPressed: () {},
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          SfOutlinedButton(
-                            text: 'Continue with Apple',
-                            icon: Icons.apple,
-                            color: AppColors.textPrimary,
-                            fullWidth: true,
-                            onPressed: () {},
+                          const SizedBox(height: AppSpacing.xxl),
+
+                          // ── Bottom toggle link ──
+                          GestureDetector(
+                            onTap: _toggleMode,
+                            child: RichText(
+                              text: TextSpan(
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: _isSignUp
+                                        ? 'Already have an account? '
+                                        : "Don't have an account? ",
+                                  ),
+                                  TextSpan(
+                                    text: _isSignUp ? 'Sign in' : 'Sign up',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.amber,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -262,45 +291,6 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TabButton extends StatelessWidget {
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _TabButton({
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: isActive ? AppColors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            boxShadow: isActive ? AppShadows.subtle : null,
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: isActive ? AppColors.textPrimary : AppColors.textSecondary,
-            ),
-          ),
         ),
       ),
     );

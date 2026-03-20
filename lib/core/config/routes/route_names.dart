@@ -15,6 +15,10 @@ class RouteNames {
   // Map
   static const String map = 'map';
 
+  // Messages
+  static const String messages = 'messages';
+  static const String chat = 'chat';
+
   // Bookings
   static const String bookingForm = 'bookingForm';
   static const String bookingList = 'bookingList';

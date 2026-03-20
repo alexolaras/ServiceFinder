@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_spacing.dart';
 
-/// Shell scaffold with bottom navigation for the 4 main tabs.
+/// Shell scaffold with bottom navigation for the 5 main tabs.
 class MainShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
@@ -36,6 +35,7 @@ class _BottomNavBar extends StatelessWidget {
   static const _items = [
     _NavItem(icon: Icons.grid_view_rounded, label: 'Home'),
     _NavItem(icon: Icons.map_outlined, label: 'Map'),
+    _NavItem(icon: Icons.chat_bubble_outline_rounded, label: 'Messages'),
     _NavItem(icon: Icons.calendar_today_rounded, label: 'Bookings'),
     _NavItem(icon: Icons.person_outline_rounded, label: 'Profile'),
   ];
@@ -43,14 +43,19 @@ class _BottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.navy,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border(
+          top: BorderSide(
+            color: Colors.grey.shade200,
+            width: 1,
+          ),
+        ),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(_items.length, (index) {
@@ -69,21 +74,33 @@ class _BottomNavBar extends StatelessWidget {
                         item.icon,
                         color: isActive
                             ? AppColors.amber
-                            : AppColors.white.withValues(alpha: 0.5),
+                            : AppColors.textSecondary,
                         size: 24,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       AnimatedScale(
                         scale: isActive ? 1.0 : 0.0,
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.elasticOut,
                         child: Container(
-                          width: 6,
-                          height: 6,
+                          width: 5,
+                          height: 5,
                           decoration: const BoxDecoration(
                             color: AppColors.amber,
                             shape: BoxShape.circle,
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isActive ? FontWeight.w600 : FontWeight.w400,
+                          color: isActive
+                              ? AppColors.amber
+                              : AppColors.textSecondary,
                         ),
                       ),
                     ],

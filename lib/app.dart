@@ -5,6 +5,7 @@ import 'core/config/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/bookings/presentation/bloc/booking_bloc.dart';
 import 'features/map/presentation/bloc/map_bloc.dart';
 import 'features/providers/presentation/bloc/provider_filter_cubit.dart';
@@ -19,7 +20,12 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => sl<AuthBloc>()),
+        BlocProvider(
+          create: (_) => sl<AuthBloc>()..add(const AuthLoginRequested(
+            email: 'alex.olaras11@gmail.com',
+            password: 'mock-password',
+          )),
+        ),
         BlocProvider(create: (_) => sl<CategoryBloc>()),
         BlocProvider(create: (_) => sl<ProviderListBloc>()),
         BlocProvider(create: (_) => sl<ProviderFilterCubit>()),

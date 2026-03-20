@@ -9,6 +9,9 @@ import '../../../features/map/presentation/pages/map_page.dart';
 import '../../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../../features/profile/presentation/pages/user_profile_page.dart';
 import '../../../features/providers/presentation/pages/provider_detail_page.dart';
+import '../../../features/messages/domain/entities/conversation_entity.dart';
+import '../../../features/messages/presentation/pages/chat_page.dart';
+import '../../../features/messages/presentation/pages/messages_page.dart';
 import '../../../features/providers/presentation/pages/provider_list_page.dart';
 import '../../../features/service_categories/presentation/pages/category_selection_page.dart';
 
@@ -76,6 +79,31 @@ class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/messages',
+                name: RouteNames.messages,
+                builder: (context, state) => const MessagesPage(),
+                routes: [
+                  GoRoute(
+                    path: ':conversationId',
+                    name: RouteNames.chat,
+                    builder: (context, state) {
+                      final conversationId =
+                          state.pathParameters['conversationId'] ?? '';
+                      final conversation = state.extra as ConversationEntity?;
+                      return ChatPage(
+                        conversationId: conversationId,
+                        conversation: conversation,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/bookings',
                 name: RouteNames.bookingList,
                 builder: (context, state) => const BookingListPage(),
@@ -86,7 +114,14 @@ class AppRouter {
                     builder: (context, state) {
                       final providerId =
                           state.uri.queryParameters['providerId'] ?? '';
-                      return BookingFormPage(providerId: providerId);
+                      final extra =
+                          state.extra as Map<String, dynamic>?;
+                      return BookingFormPage(
+                        providerId: providerId,
+                        providerName: extra?['providerName'] as String?,
+                        providerRating:
+                            (extra?['providerRating'] as num?)?.toDouble(),
+                      );
                     },
                   ),
                 ],

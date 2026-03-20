@@ -60,11 +60,18 @@ class _ProviderListPageState extends State<ProviderListPage> {
                   right: AppSpacing.xxl,
                   bottom: AppSpacing.lg,
                 ),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.white,
-                  borderRadius: BorderRadius.vertical(
+                  borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(AppRadius.xl),
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 20,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,7 +84,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
                           child: Container(
                             width: 40,
                             height: 40,
-                            decoration: BoxDecoration(
+                            decoration: const BoxDecoration(
                               color: AppColors.offWhite,
                               shape: BoxShape.circle,
                             ),

@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-/// Domain entity representing a user.
 class UserEntity extends Equatable {
   final String id;
   final String name;

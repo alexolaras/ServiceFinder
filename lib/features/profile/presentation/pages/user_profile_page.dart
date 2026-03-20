@@ -11,6 +11,7 @@ import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_stat_column.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 
 class UserProfilePage extends StatelessWidget {
   const UserProfilePage({super.key});
@@ -23,7 +24,12 @@ class UserProfilePage extends StatelessWidget {
         child: Column(
           children: [
             // ── Gradient Header ──
-            Container(
+            BlocBuilder<AuthBloc, AuthState>(
+              builder: (context, state) {
+                final name = state is AuthAuthenticated ? state.user.name : '';
+                final email =
+                    state is AuthAuthenticated ? state.user.email : '';
+                return Container(
               width: double.infinity,
               padding: EdgeInsets.only(
                 top: MediaQuery.of(context).padding.top + AppSpacing.xxl,
@@ -68,13 +74,13 @@ class UserProfilePage extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
-                    'Alex',
+                    name,
                     style: AppTextStyles.titleLarge
                         .copyWith(color: AppColors.white),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'alex@example.com',
+                    email,
                     style: AppTextStyles.bodyMedium
                         .copyWith(color: AppColors.white.withValues(alpha: 0.7)),
                   ),
@@ -99,7 +105,7 @@ class UserProfilePage extends StatelessWidget {
                         ),
                         const SizedBox(width: AppSpacing.md),
                         _GlassStatCard(
-                          icon: Icons.star,
+                          icon: Icons.chat_bubble_outline_rounded,
                           value: '8',
                           label: 'Reviews',
                         ),
@@ -108,6 +114,8 @@ class UserProfilePage extends StatelessWidget {
                   ),
                 ],
               ),
+            );
+              },
             ),
             const SizedBox(height: AppSpacing.xxl),
 
@@ -115,38 +123,45 @@ class UserProfilePage extends StatelessWidget {
             Padding(
               padding:
                   const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-              child: SfCard(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  children: [
-                    _SettingsItem(
-                      icon: Icons.person_outline,
-                      iconColor: AppColors.amber,
-                      label: 'Edit Profile',
-                      onTap: () =>
-                          context.goNamed(RouteNames.editProfile),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Settings', style: AppTextStyles.headlineSmall),
+                  const SizedBox(height: AppSpacing.lg),
+                  SfCard(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      children: [
+                        _SettingsItem(
+                          icon: Icons.person_outline,
+                          iconColor: AppColors.amber,
+                          label: 'Edit Profile',
+                          onTap: () =>
+                              context.goNamed(RouteNames.editProfile),
+                        ),
+                        _SettingsItem(
+                          icon: Icons.notifications_outlined,
+                          iconColor: AppColors.amber,
+                          label: 'Notifications',
+                          onTap: () {},
+                        ),
+                        _SettingsItem(
+                          icon: Icons.payment_outlined,
+                          iconColor: AppColors.amber,
+                          label: 'Payment Methods',
+                          onTap: () {},
+                        ),
+                        _SettingsItem(
+                          icon: Icons.help_outline,
+                          iconColor: AppColors.amber,
+                          label: 'Help & Support',
+                          onTap: () {},
+                          showDivider: false,
+                        ),
+                      ],
                     ),
-                    _SettingsItem(
-                      icon: Icons.notifications_outlined,
-                      iconColor: const Color(0xFF6C63FF),
-                      label: 'Notifications',
-                      onTap: () {},
-                    ),
-                    _SettingsItem(
-                      icon: Icons.payment_outlined,
-                      iconColor: AppColors.emerald,
-                      label: 'Payment Methods',
-                      onTap: () {},
-                    ),
-                    _SettingsItem(
-                      icon: Icons.help_outline,
-                      iconColor: const Color(0xFF3B82F6),
-                      label: 'Help & Support',
-                      onTap: () {},
-                      showDivider: false,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -155,55 +170,70 @@ class UserProfilePage extends StatelessWidget {
             Padding(
               padding:
                   const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: SfCard(
-                      onTap: () => context.goNamed(RouteNames.bookingList),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.amber.withValues(alpha: 0.1),
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
-                            ),
-                            child: const Icon(Icons.calendar_today,
-                                color: AppColors.amber, size: 22),
+                  Text('Quick Actions', style: AppTextStyles.headlineSmall),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SfCard(
+                          onTap: () =>
+                              context.goNamed(RouteNames.bookingList),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppColors.amber.withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.calendar_today,
+                                    color: AppColors.amber, size: 24),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Text('My Bookings',
+                                  style: AppTextStyles.titleSmall),
+                              const SizedBox(height: 2),
+                              Text('View all bookings',
+                                  style: AppTextStyles.labelSmall.copyWith(
+                                      color: AppColors.textSecondary)),
+                            ],
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text('My Bookings',
-                              style: AppTextStyles.titleSmall),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: SfCard(
-                      onTap: () {},
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color:
-                                  AppColors.emerald.withValues(alpha: 0.1),
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
-                            ),
-                            child: const Icon(Icons.favorite,
-                                color: AppColors.emerald, size: 22),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: SfCard(
+                          onTap: () {},
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: AppColors.emerald
+                                      .withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.favorite,
+                                    color: AppColors.emerald, size: 24),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Text('Favorites',
+                                  style: AppTextStyles.titleSmall),
+                              const SizedBox(height: 2),
+                              Text('Saved providers',
+                                  style: AppTextStyles.labelSmall.copyWith(
+                                      color: AppColors.textSecondary)),
+                            ],
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text('Favorites',
-                              style: AppTextStyles.titleSmall),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -224,7 +254,7 @@ class UserProfilePage extends StatelessWidget {
                     const Icon(Icons.logout, color: AppColors.coral, size: 20),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      'Sign Out',
+                      'Log Out',
                       style: AppTextStyles.titleSmall
                           .copyWith(color: AppColors.coral),
                     ),
@@ -314,7 +344,7 @@ class _SettingsItem extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               color: iconColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              shape: BoxShape.circle,
             ),
             child: Icon(icon, color: iconColor, size: 20),
           ),

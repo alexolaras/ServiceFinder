@@ -36,8 +36,8 @@ class AppColors {
 
   static const LinearGradient navyGradient = LinearGradient(
     colors: [navyGradientStart, navyGradientEnd],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
   );
 
   // Semantic aliases
