@@ -1,0 +1,84 @@
+using ServiceFinder.Domain.Common;
+using ServiceFinder.Domain.Enums;
+using ServiceFinder.Domain.Events;
+using ServiceFinder.Domain.Exceptions;
+
+namespace ServiceFinder.Domain.Entities;
+
+public class Booking : BaseEntity
+{
+    public Guid UserId { get; private set; }
+    public Guid ProviderId { get; private set; }
+    public DateTime ScheduledAt { get; private set; }
+    public BookingStatus Status { get; private set; } = BookingStatus.Pending;
+    public string? Notes { get; private set; }
+    public string? ServiceType { get; private set; }
+    public string? Address { get; private set; }
+    public double? Price { get; private set; }
+    public string? TimeSlot { get; private set; }
+
+    // Navigation
+    public User User { get; private set; } = null!;
+    public ServiceProvider Provider { get; private set; } = null!;
+
+    private Booking() { }
+
+    public static Booking Create(
+        Guid userId,
+        Guid providerId,
+        DateTime scheduledAt,
+        string? notes = null,
+        string? serviceType = null,
+        string? address = null,
+        double? price = null,
+        string? timeSlot = null)
+    {
+        if (scheduledAt <= DateTime.UtcNow)
+            throw new DomainException("Booking must be scheduled in the future.");
+
+        var booking = new Booking
+        {
+            UserId = userId,
+            ProviderId = providerId,
+            ScheduledAt = scheduledAt,
+            Notes = notes,
+            ServiceType = serviceType,
+            Address = address,
+            Price = price,
+            TimeSlot = timeSlot,
+        };
+
+        booking.AddDomainEvent(new BookingCreatedEvent(booking.Id, userId, providerId));
+        return booking;
+    }
+
+    public void Cancel(Guid requestingUserId)
+    {
+        if (Status == BookingStatus.Cancelled)
+            throw new DomainException("Booking is already cancelled.");
+
+        if (Status == BookingStatus.Completed)
+            throw new DomainException("Cannot cancel a completed booking.");
+
+        if (UserId != requestingUserId)
+            throw new DomainException("Only the booking owner can cancel.");
+
+        Status = BookingStatus.Cancelled;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void Confirm()
+    {
+        if (Status != BookingStatus.Pending)
+            throw new DomainException("Only pending bookings can be confirmed.");
+        Status = BookingStatus.Confirmed;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public bool ConflictsWith(DateTime otherScheduledAt, TimeSpan duration)
+    {
+        var thisEnd = ScheduledAt.Add(duration);
+        var otherEnd = otherScheduledAt.Add(duration);
+        return ScheduledAt < otherEnd && otherScheduledAt < thisEnd;
+    }
+}

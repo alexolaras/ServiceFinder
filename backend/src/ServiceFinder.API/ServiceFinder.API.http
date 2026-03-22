@@ -1,0 +1,6 @@
+@ServiceFinder.API_HostAddress = http://localhost:5082
+
+GET {{ServiceFinder.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
