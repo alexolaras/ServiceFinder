@@ -130,6 +130,10 @@ class _BookingListPageState extends State<BookingListPage> {
 
           // ── Booking List ──
           BlocBuilder<BookingBloc, BookingState>(
+            buildWhen: (previous, current) =>
+                current is BookingsLoaded ||
+                current is BookingLoading ||
+                current is BookingError,
             builder: (context, state) {
               if (state is BookingLoading) {
                 return const SliverFillRemaining(

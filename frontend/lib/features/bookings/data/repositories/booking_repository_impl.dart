@@ -62,4 +62,23 @@ class BookingRepositoryImpl implements BookingRepository {
       return Left(ServerFailure(message: e.message));
     }
   }
+
+  @override
+  Future<Either<Failure, List<String>>> getBookedSlots({
+    required String providerId,
+    required DateTime date,
+  }) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      final slots = await _remoteDataSource.getBookedSlots(
+        providerId: providerId,
+        date: date,
+      );
+      return Right(slots);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    }
+  }
 }

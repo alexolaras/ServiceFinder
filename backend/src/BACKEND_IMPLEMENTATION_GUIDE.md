@@ -5160,6 +5160,7 @@ Repeat for all features: categories, providers, bookings, profile.
     "description": "Plumbing services",
     "icon_url": null,
     "emoji": "\U0001F6BF",
+    
     "color_value": 4280361029,
     "provider_count": 3
   }

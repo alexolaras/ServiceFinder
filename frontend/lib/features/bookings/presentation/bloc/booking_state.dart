@@ -38,6 +38,15 @@ class BookingCancelled extends BookingState {
   const BookingCancelled();
 }
 
+class BookedSlotsLoaded extends BookingState {
+  final List<String> bookedSlots;
+
+  const BookedSlotsLoaded({required this.bookedSlots});
+
+  @override
+  List<Object?> get props => [bookedSlots];
+}
+
 class BookingError extends BookingState {
   final String message;
 

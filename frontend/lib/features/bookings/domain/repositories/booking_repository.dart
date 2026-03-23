@@ -13,4 +13,9 @@ abstract class BookingRepository {
   Future<Either<Failure, List<BookingEntity>>> getUserBookings();
 
   Future<Either<Failure, void>> cancelBooking(String bookingId);
+
+  Future<Either<Failure, List<String>>> getBookedSlots({
+    required String providerId,
+    required DateTime date,
+  });
 }

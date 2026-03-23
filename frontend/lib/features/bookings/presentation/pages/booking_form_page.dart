@@ -36,6 +36,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   // Step 1
   int? _selectedDateIndex;
   int? _selectedTimeIndex;
+  Set<String> _bookedSlots = {};
 
   // Step 2
   int? _selectedServiceIndex;
@@ -105,6 +106,20 @@ class _BookingFormPageState extends State<BookingFormPage> {
         );
   }
 
+  void _onDateSelected(int index) {
+    setState(() {
+      _selectedDateIndex = index;
+      _selectedTimeIndex = null;
+      _bookedSlots = {};
+    });
+    context.read<BookingBloc>().add(
+          BookedSlotsFetchRequested(
+            providerId: widget.providerId,
+            date: _dates[index],
+          ),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final stepLabels = ['Date & Time', 'Details', 'Confirm'];
@@ -113,7 +128,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
       backgroundColor: AppColors.offWhite,
       body: BlocListener<BookingBloc, BookingState>(
         listener: (context, state) {
-          if (state is BookingCreated) {
+          if (state is BookedSlotsLoaded) {
+            setState(() => _bookedSlots = state.bookedSlots.toSet());
+          } else if (state is BookingCreated) {
             context.read<BookingBloc>().add(const BookingsFetchRequested());
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Booking confirmed!')),
@@ -257,7 +274,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
               final isToday = index == 0;
 
               return GestureDetector(
-                onTap: () => setState(() => _selectedDateIndex = index),
+                onTap: () => _onDateSelected(index),
                 child: Container(
                   decoration: BoxDecoration(
                     color: isSelected ? AppColors.amber : AppColors.white,
@@ -313,23 +330,45 @@ class _BookingFormPageState extends State<BookingFormPage> {
             itemCount: _timeSlots.length,
             itemBuilder: (_, index) {
               final isSelected = _selectedTimeIndex == index;
+              final isBooked = _bookedSlots.contains(_timeSlots[index]);
               return GestureDetector(
-                onTap: () => setState(() => _selectedTimeIndex = index),
+                onTap: isBooked
+                    ? null
+                    : () => setState(() => _selectedTimeIndex = index),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.amber : AppColors.white,
+                    color: isBooked
+                        ? AppColors.shimmerBase
+                        : isSelected
+                            ? AppColors.amber
+                            : AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.full),
-                    boxShadow: AppShadows.subtle,
+                    boxShadow: isBooked ? null : AppShadows.subtle,
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    _timeSlots[index],
-                    style: AppTextStyles.monoSmall.copyWith(
-                      color: isSelected
-                          ? AppColors.white
-                          : AppColors.textPrimary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _timeSlots[index],
+                        style: AppTextStyles.monoSmall.copyWith(
+                          color: isBooked
+                              ? AppColors.textSecondary
+                              : isSelected
+                                  ? AppColors.white
+                                  : AppColors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (isBooked)
+                        Text(
+                          'Booked',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 10,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               );

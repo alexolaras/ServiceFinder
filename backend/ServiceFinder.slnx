@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yaml" />
+  </Folder>
   <Folder Name="/src/">
     <File Path="src/.gitignore" />
     <File Path="src/BACKEND_IMPLEMENTATION_GUIDE.md" />

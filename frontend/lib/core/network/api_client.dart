@@ -3,7 +3,6 @@ import '../config/app_config.dart';
 import '../constants/app_constants.dart';
 import 'api_interceptor.dart';
 
-/// Configures and provides the singleton [Dio] HTTP client.
 class ApiClient {
   final Dio dio;
 

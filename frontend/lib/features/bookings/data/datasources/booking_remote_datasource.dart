@@ -13,6 +13,11 @@ abstract class BookingRemoteDataSource {
   Future<List<BookingModel>> getUserBookings();
 
   Future<void> cancelBooking(String bookingId);
+
+  Future<List<String>> getBookedSlots({
+    required String providerId,
+    required DateTime date,
+  });
 }
 
 class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
@@ -59,6 +64,25 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
   Future<void> cancelBooking(String bookingId) async {
     try {
       await _apiClient.dio.post(ApiEndpoints.cancelBooking(bookingId));
+    } catch (e) {
+      throw ServerException(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<String>> getBookedSlots({
+    required String providerId,
+    required DateTime date,
+  }) async {
+    try {
+      final response = await _apiClient.dio.get(
+        ApiEndpoints.bookedSlots(providerId),
+        queryParameters: {
+          'date': '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+        },
+      );
+      final List<dynamic> data = response.data as List<dynamic>;
+      return data.map((e) => e.toString()).toList();
     } catch (e) {
       throw ServerException(message: e.toString());
     }

@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/usecases/cancel_booking_usecase.dart';
 import '../../domain/usecases/create_booking_usecase.dart';
+import '../../domain/usecases/get_booked_slots_usecase.dart';
 import '../../domain/usecases/get_user_bookings_usecase.dart';
 import 'booking_event.dart';
 import 'booking_state.dart';
@@ -10,18 +11,22 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   final CreateBookingUseCase _createBookingUseCase;
   final GetUserBookingsUseCase _getUserBookingsUseCase;
   final CancelBookingUseCase _cancelBookingUseCase;
+  final GetBookedSlotsUseCase _getBookedSlotsUseCase;
 
   BookingBloc({
     required CreateBookingUseCase createBookingUseCase,
     required GetUserBookingsUseCase getUserBookingsUseCase,
     required CancelBookingUseCase cancelBookingUseCase,
+    required GetBookedSlotsUseCase getBookedSlotsUseCase,
   })  : _createBookingUseCase = createBookingUseCase,
         _getUserBookingsUseCase = getUserBookingsUseCase,
         _cancelBookingUseCase = cancelBookingUseCase,
+        _getBookedSlotsUseCase = getBookedSlotsUseCase,
         super(const BookingInitial()) {
     on<BookingCreateRequested>(_onCreate);
     on<BookingsFetchRequested>(_onFetch);
     on<BookingCancelRequested>(_onCancel);
+    on<BookedSlotsFetchRequested>(_onFetchBookedSlots);
   }
 
   Future<void> _onCreate(
@@ -63,6 +68,19 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     result.fold(
       (failure) => emit(BookingError(message: failure.message)),
       (_) => emit(const BookingCancelled()),
+    );
+  }
+
+  Future<void> _onFetchBookedSlots(
+    BookedSlotsFetchRequested event,
+    Emitter<BookingState> emit,
+  ) async {
+    final result = await _getBookedSlotsUseCase(
+      GetBookedSlotsParams(providerId: event.providerId, date: event.date),
+    );
+    result.fold(
+      (failure) => emit(const BookedSlotsLoaded(bookedSlots: [])),
+      (slots) => emit(BookedSlotsLoaded(bookedSlots: slots)),
     );
   }
 }

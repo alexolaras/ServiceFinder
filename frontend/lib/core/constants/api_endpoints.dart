@@ -15,6 +15,8 @@ class ApiEndpoints {
   static const String bookings = '/bookings';
   static String bookingById(String id) => '/bookings/$id';
   static String cancelBooking(String id) => '/bookings/$id/cancel';
+  static String bookedSlots(String providerId) =>
+      '/bookings/providers/$providerId/booked-slots';
 
   static const String profile = '/profile';
   static const String updateProfile = '/profile';

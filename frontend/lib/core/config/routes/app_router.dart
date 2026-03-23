@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../di/injection_container.dart';
+import '../../../features/providers/presentation/bloc/provider_detail_cubit.dart';
 import 'route_names.dart';
 import 'main_shell.dart';
 import '../../../features/auth/presentation/pages/login_page.dart';
@@ -22,7 +25,7 @@ class AppRouter {
 
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/home',
+    initialLocation: '/login',
     routes: [
       GoRoute(
         path: '/login',
@@ -56,7 +59,10 @@ class AppRouter {
                         builder: (context, state) {
                           final providerId =
                               state.pathParameters['providerId'] ?? '';
-                          return ProviderDetailPage(providerId: providerId);
+                          return BlocProvider(
+                            create: (_) => sl<ProviderDetailCubit>(),
+                            child: ProviderDetailPage(providerId: providerId),
+                          );
                         },
                       ),
                     ],

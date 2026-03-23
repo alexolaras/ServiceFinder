@@ -34,3 +34,16 @@ class BookingCancelRequested extends BookingEvent {
   @override
   List<Object?> get props => [bookingId];
 }
+
+class BookedSlotsFetchRequested extends BookingEvent {
+  final String providerId;
+  final DateTime date;
+
+  const BookedSlotsFetchRequested({
+    required this.providerId,
+    required this.date,
+  });
+
+  @override
+  List<Object?> get props => [providerId, date];
+}
