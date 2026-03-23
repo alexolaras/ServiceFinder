@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/usecases/cancel_booking_usecase.dart';
 import '../../domain/usecases/create_booking_usecase.dart';
@@ -42,7 +43,11 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       ),
     );
     result.fold(
-      (failure) => emit(BookingError(message: failure.message)),
+      (failure) => emit(BookingError(
+        message: failure.message,
+        validationErrors:
+            failure is ServerFailure ? failure.validationErrors : null,
+      )),
       (booking) => emit(BookingCreated(booking: booking)),
     );
   }
@@ -79,7 +84,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       GetBookedSlotsParams(providerId: event.providerId, date: event.date),
     );
     result.fold(
-      (failure) => emit(const BookedSlotsLoaded(bookedSlots: [])),
+      (failure) => emit(BookingError(message: failure.message)),
       (slots) => emit(BookedSlotsLoaded(bookedSlots: slots)),
     );
   }

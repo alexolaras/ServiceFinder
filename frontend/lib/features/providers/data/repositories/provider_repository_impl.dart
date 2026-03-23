@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/network/network_info.dart';
+import '../../../../core/utils/logger.dart';
 import '../datasources/provider_local_datasource.dart';
 import '../datasources/provider_remote_datasource.dart';
 import '../../domain/entities/provider_entity.dart';
@@ -39,7 +40,16 @@ class ProviderRepositoryImpl implements ProviderRepository {
       await _localDataSource.cacheProviders(providers);
       return Right(providers);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'ProviderRepository:getProviders');
+      return const Left(UnexpectedFailure());
     }
   }
 
@@ -52,7 +62,16 @@ class ProviderRepositoryImpl implements ProviderRepository {
       final provider = await _remoteDataSource.getProviderDetail(id);
       return Right(provider);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'ProviderRepository:getProviderDetail');
+      return const Left(UnexpectedFailure());
     }
   }
 
@@ -75,7 +94,16 @@ class ProviderRepositoryImpl implements ProviderRepository {
       );
       return Right(providers);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'ProviderRepository:getNearbyProviders');
+      return const Left(UnexpectedFailure());
     }
   }
 }

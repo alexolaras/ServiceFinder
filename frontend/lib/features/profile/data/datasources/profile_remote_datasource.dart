@@ -1,6 +1,6 @@
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/dio_exception_handler.dart';
 import '../models/profile_model.dart';
 
 abstract class ProfileRemoteDataSource {
@@ -23,8 +23,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     try {
       final response = await _apiClient.dio.get(ApiEndpoints.profile);
       return ProfileModel.fromJson(response.data as Map<String, dynamic>);
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -44,8 +44,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         },
       );
       return ProfileModel.fromJson(response.data as Map<String, dynamic>);
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 }

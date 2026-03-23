@@ -39,6 +39,7 @@ class LocationDataSourceImpl implements LocationDataSource {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
         ),
       );
       return LocationEntity(
@@ -47,8 +48,10 @@ class LocationDataSourceImpl implements LocationDataSource {
       );
     } on LocationException {
       rethrow;
-    } catch (e) {
-      throw LocationException(message: e.toString());
+    } catch (_) {
+      throw const LocationException(
+        message: 'Unable to determine your location. Please try again.',
+      );
     }
   }
 }

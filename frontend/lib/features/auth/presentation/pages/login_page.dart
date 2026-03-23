@@ -75,8 +75,21 @@ class _LoginPageState extends State<LoginPage> {
           if (state is AuthAuthenticated) {
             context.goNamed(RouteNames.home);
           } else if (state is AuthError) {
+            final validationMessages = state.validationErrors?.entries
+                .expand((e) => e.value)
+                .join('\n');
+            final displayMessage = validationMessages != null
+                ? '${state.message}\n$validationMessages'
+                : state.message;
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
+              SnackBar(
+                content: Text(displayMessage),
+                backgroundColor: AppColors.coral,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
             );
           }
         },

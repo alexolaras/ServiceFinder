@@ -11,11 +11,16 @@ sealed class Failure extends Equatable {
 
 class ServerFailure extends Failure {
   final int? statusCode;
+  final Map<String, List<String>>? validationErrors;
 
-  const ServerFailure({required super.message, this.statusCode});
+  const ServerFailure({
+    required super.message,
+    this.statusCode,
+    this.validationErrors,
+  });
 
   @override
-  List<Object?> get props => [message, statusCode];
+  List<Object?> get props => [message, statusCode, validationErrors];
 }
 
 class CacheFailure extends Failure {
@@ -28,4 +33,10 @@ class NetworkFailure extends Failure {
 
 class LocationFailure extends Failure {
   const LocationFailure({required super.message});
+}
+
+class UnexpectedFailure extends Failure {
+  const UnexpectedFailure({
+    super.message = 'An unexpected error occurred. Please try again.',
+  });
 }

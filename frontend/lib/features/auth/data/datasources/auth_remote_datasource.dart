@@ -1,6 +1,6 @@
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/dio_exception_handler.dart';
 import '../models/token_model.dart';
 import '../models/user_model.dart';
 
@@ -41,8 +41,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         tokens:
             TokenModel.fromJson(response.data['tokens'] as Map<String, dynamic>),
       );
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -63,8 +63,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         tokens:
             TokenModel.fromJson(response.data['tokens'] as Map<String, dynamic>),
       );
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -72,8 +72,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> logout() async {
     try {
       await _apiClient.dio.post(ApiEndpoints.logout);
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 }

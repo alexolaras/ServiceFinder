@@ -49,9 +49,10 @@ class BookedSlotsLoaded extends BookingState {
 
 class BookingError extends BookingState {
   final String message;
+  final Map<String, List<String>>? validationErrors;
 
-  const BookingError({required this.message});
+  const BookingError({required this.message, this.validationErrors});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, validationErrors];
 }

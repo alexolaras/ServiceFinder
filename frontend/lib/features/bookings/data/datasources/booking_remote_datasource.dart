@@ -1,6 +1,6 @@
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/dio_exception_handler.dart';
 import '../models/booking_model.dart';
 
 abstract class BookingRemoteDataSource {
@@ -42,8 +42,8 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         },
       );
       return BookingModel.fromJson(response.data as Map<String, dynamic>);
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -55,8 +55,8 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       return data
           .map((json) => BookingModel.fromJson(json as Map<String, dynamic>))
           .toList();
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -64,8 +64,8 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
   Future<void> cancelBooking(String bookingId) async {
     try {
       await _apiClient.dio.post(ApiEndpoints.cancelBooking(bookingId));
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -83,8 +83,8 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       );
       final List<dynamic> data = response.data as List<dynamic>;
       return data.map((e) => e.toString()).toList();
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 }

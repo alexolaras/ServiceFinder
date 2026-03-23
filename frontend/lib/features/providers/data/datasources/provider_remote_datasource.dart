@@ -1,6 +1,6 @@
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/dio_exception_handler.dart';
 import '../models/provider_filter_model.dart';
 import '../models/provider_model.dart';
 import '../../domain/entities/provider_filter_entity.dart';
@@ -37,8 +37,8 @@ class ProviderRemoteDataSourceImpl implements ProviderRemoteDataSource {
       return data
           .map((json) => ProviderModel.fromJson(json as Map<String, dynamic>))
           .toList();
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -48,8 +48,8 @@ class ProviderRemoteDataSourceImpl implements ProviderRemoteDataSource {
       final response =
           await _apiClient.dio.get(ApiEndpoints.providerById(id));
       return ProviderModel.fromJson(response.data as Map<String, dynamic>);
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 
@@ -74,8 +74,8 @@ class ProviderRemoteDataSourceImpl implements ProviderRemoteDataSource {
       return data
           .map((json) => ProviderModel.fromJson(json as Map<String, dynamic>))
           .toList();
-    } catch (e) {
-      throw ServerException(message: e.toString());
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 }

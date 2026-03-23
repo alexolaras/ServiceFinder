@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/network/network_info.dart';
+import '../../../../core/utils/logger.dart';
 import '../datasources/auth_local_datasource.dart';
 import '../datasources/auth_remote_datasource.dart';
 import '../../domain/entities/user_entity.dart';
@@ -38,7 +39,16 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       return Right(result.user);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'AuthRepository:login');
+      return const Left(UnexpectedFailure());
     }
   }
 
@@ -64,7 +74,16 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       return Right(result.user);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'AuthRepository:register');
+      return const Left(UnexpectedFailure());
     }
   }
 
@@ -77,7 +96,16 @@ class AuthRepositoryImpl implements AuthRepository {
       await _localDataSource.clearAuthData();
       return const Right(null);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'AuthRepository:logout');
+      return const Left(UnexpectedFailure());
     }
   }
 
@@ -88,6 +116,9 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(user);
     } on CacheException catch (e) {
       return Left(CacheFailure(message: e.message));
+    } catch (e, st) {
+      AppLogger.error(e, st, 'AuthRepository:getCachedUser');
+      return const Left(UnexpectedFailure());
     }
   }
 }

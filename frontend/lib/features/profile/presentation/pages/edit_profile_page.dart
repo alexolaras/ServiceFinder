@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
@@ -7,6 +8,9 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_text_field.dart';
+import '../bloc/profile_bloc.dart';
+import '../bloc/profile_event.dart';
+import '../bloc/profile_state.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -31,14 +35,46 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   void _save() {
     if (_formKey.currentState?.validate() ?? false) {
-      // TODO: Dispatch UpdateProfile event via BLoC
-      context.pop();
+      context.read<ProfileBloc>().add(
+            ProfileUpdateRequested(
+              name: _nameController.text.trim(),
+              phone: _phoneController.text.trim(),
+              address: _addressController.text.trim(),
+            ),
+          );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return BlocListener<ProfileBloc, ProfileState>(
+      listener: (context, state) {
+        if (state is ProfileUpdateSuccess) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Profile updated'),
+              backgroundColor: AppColors.emerald,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+          context.pop();
+        } else if (state is ProfileError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: AppColors.coral,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.offWhite,
       body: SafeArea(
         child: Column(
@@ -145,6 +181,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ],
         ),
       ),
+    ),
     );
   }
 }

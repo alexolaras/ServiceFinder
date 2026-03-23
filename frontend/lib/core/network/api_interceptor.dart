@@ -1,5 +1,9 @@
 import 'package:dio/dio.dart';
+import '../auth/auth_event_bus.dart';
+import '../config/app_config.dart';
+import '../constants/api_endpoints.dart';
 import '../storage/secure_storage.dart';
+import '../utils/logger.dart';
 
 /// Dio interceptor that attaches auth headers and handles token refresh.
 class ApiInterceptor extends Interceptor {
@@ -13,16 +17,84 @@ class ApiInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final token = await _secureStorage.getAccessToken();
-    if (token != null) {
-      options.headers['Authorization'] = 'Bearer $token';
+    try {
+      final token = await _secureStorage.getAccessToken();
+      if (token != null) {
+        options.headers['Authorization'] = 'Bearer $token';
+      }
+    } catch (e, st) {
+      // PlatformException on some Android devices — proceed without token;
+      // the server will 401 if auth is required, triggering the refresh flow.
+      AppLogger.error(e, st, 'ApiInterceptor:onRequest');
     }
     handler.next(options);
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    // TODO: Handle 401 → token refresh logic
-    handler.next(err);
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    if (err.response?.statusCode != 401) {
+      return handler.next(err);
+    }
+
+    // Don't attempt refresh if the failing request was the refresh call itself.
+    if (err.requestOptions.path == ApiEndpoints.refreshToken) {
+      await _clearTokens();
+      AuthEventBus.emit(AuthBusEvent.forceLogout);
+      return handler.next(err);
+    }
+
+    final refreshToken = await _secureStorage.getRefreshToken();
+    if (refreshToken == null) {
+      await _clearTokens();
+      AuthEventBus.emit(AuthBusEvent.forceLogout);
+      return handler.next(err);
+    }
+
+    try {
+      // Use a fresh Dio instance to avoid interceptor recursion.
+      final refreshDio = Dio(BaseOptions(
+        baseUrl: AppConfig.baseUrl,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ));
+
+      final response = await refreshDio.post(
+        ApiEndpoints.refreshToken,
+        data: {'refresh_token': refreshToken},
+      );
+
+      final newAccessToken = response.data['access_token'] as String;
+      final newRefreshToken = response.data['refresh_token'] as String;
+
+      await _secureStorage.saveAccessToken(newAccessToken);
+      await _secureStorage.saveRefreshToken(newRefreshToken);
+
+      // Retry the original request with the new access token.
+      final options = err.requestOptions;
+      options.headers['Authorization'] = 'Bearer $newAccessToken';
+
+      final retryResponse = await refreshDio.fetch(options);
+      return handler.resolve(retryResponse);
+    } on DioException {
+      await _clearTokens();
+      AuthEventBus.emit(AuthBusEvent.forceLogout);
+      return handler.next(err);
+    } catch (e, st) {
+      // PlatformException from secure storage or unexpected errors.
+      AppLogger.error(e, st, 'ApiInterceptor:tokenRefresh');
+      await _clearTokens();
+      AuthEventBus.emit(AuthBusEvent.forceLogout);
+      return handler.next(err);
+    }
+  }
+
+  Future<void> _clearTokens() async {
+    await _secureStorage.deleteAccessToken();
+    await _secureStorage.deleteRefreshToken();
   }
 }

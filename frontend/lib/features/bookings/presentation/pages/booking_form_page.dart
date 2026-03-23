@@ -137,8 +137,21 @@ class _BookingFormPageState extends State<BookingFormPage> {
             );
             context.pop();
           } else if (state is BookingError) {
+            final validationMessages = state.validationErrors?.entries
+                .expand((e) => e.value)
+                .join('\n');
+            final displayMessage = validationMessages != null
+                ? '${state.message}\n$validationMessages'
+                : state.message;
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
+              SnackBar(
+                content: Text(displayMessage),
+                backgroundColor: AppColors.coral,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
             );
           }
         },

@@ -9,18 +9,46 @@ import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_stat_column.dart';
+import '../../../../core/widgets/sf_empty_state.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../bloc/profile_bloc.dart';
+import '../bloc/profile_event.dart';
+import '../bloc/profile_state.dart';
 
-class UserProfilePage extends StatelessWidget {
+class UserProfilePage extends StatefulWidget {
   const UserProfilePage({super.key});
+
+  @override
+  State<UserProfilePage> createState() => _UserProfilePageState();
+}
+
+class _UserProfilePageState extends State<UserProfilePage> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<ProfileBloc>().add(const ProfileFetchRequested());
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.offWhite,
-      body: SingleChildScrollView(
+      body: BlocBuilder<ProfileBloc, ProfileState>(
+        builder: (context, profileState) {
+          if (profileState is ProfileError) {
+            return SfEmptyState(
+              icon: Icons.error_outline,
+              title: 'Could not load profile',
+              description: profileState.message,
+              actionText: 'Retry',
+              onAction: () => context
+                  .read<ProfileBloc>()
+                  .add(const ProfileFetchRequested()),
+            );
+          }
+          return SingleChildScrollView(
         child: Column(
           children: [
             // ── Gradient Header ──
@@ -87,30 +115,43 @@ class UserProfilePage extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xxl),
 
                   // Stats row
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xxl),
-                    child: Row(
-                      children: [
-                        _GlassStatCard(
-                          icon: Icons.calendar_today,
-                          value: '12',
-                          label: 'Bookings',
+                  BlocBuilder<ProfileBloc, ProfileState>(
+                    builder: (context, profileState) {
+                      final bookings = profileState is ProfileLoaded
+                          ? '${profileState.profile.totalBookings}'
+                          : '--';
+                      final saved = profileState is ProfileLoaded
+                          ? '${profileState.profile.providersSaved}'
+                          : '--';
+                      final reviews = profileState is ProfileLoaded
+                          ? '${profileState.profile.reviewsGiven}'
+                          : '--';
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xxl),
+                        child: Row(
+                          children: [
+                            _GlassStatCard(
+                              icon: Icons.calendar_today,
+                              value: bookings,
+                              label: 'Bookings',
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            _GlassStatCard(
+                              icon: Icons.favorite,
+                              value: saved,
+                              label: 'Favorites',
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            _GlassStatCard(
+                              icon: Icons.chat_bubble_outline_rounded,
+                              value: reviews,
+                              label: 'Reviews',
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: AppSpacing.md),
-                        _GlassStatCard(
-                          icon: Icons.favorite,
-                          value: '5',
-                          label: 'Favorites',
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        _GlassStatCard(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          value: '8',
-                          label: 'Reviews',
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -272,6 +313,8 @@ class UserProfilePage extends StatelessWidget {
             const SizedBox(height: AppSpacing.xxxl),
           ],
         ),
+          );
+        },
       ),
     );
   }

@@ -234,13 +234,17 @@ class _ProviderListPageState extends State<ProviderListPage> {
   }
 
   void _showFilterSheet(BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (_) => BlocProvider.value(
         value: context.read<ProviderFilterCubit>(),
         child: const FilterBottomSheet(),
       ),
-    );
+    ).then((reset) {
+      if (reset == true && mounted) {
+        context.read<ProviderFilterCubit>().resetFilters();
+      }
+    });
   }
 }

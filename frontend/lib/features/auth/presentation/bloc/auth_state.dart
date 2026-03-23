@@ -31,9 +31,10 @@ class AuthUnauthenticated extends AuthState {
 
 class AuthError extends AuthState {
   final String message;
+  final Map<String, List<String>>? validationErrors;
 
-  const AuthError({required this.message});
+  const AuthError({required this.message, this.validationErrors});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, validationErrors];
 }

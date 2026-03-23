@@ -71,8 +71,7 @@ class FilterBottomSheet extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () {
-                        cubit.resetFilters();
-                        Navigator.pop(context);
+                        Navigator.pop(context, true);
                       },
                       child: const Text('Reset'),
                     ),

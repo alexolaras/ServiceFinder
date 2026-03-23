@@ -31,11 +31,16 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void initState() {
     super.initState();
+    final conversations = MockMessagesData.conversations;
     _conversation = widget.conversation ??
-        MockMessagesData.conversations.firstWhere(
-          (c) => c.id == widget.conversationId,
-          orElse: () => MockMessagesData.conversations.first,
-        );
+        conversations
+            .cast<ConversationEntity?>()
+            .firstWhere(
+              (c) => c!.id == widget.conversationId,
+              orElse: () => conversations.isNotEmpty
+                  ? conversations.first
+                  : null,
+            );
     _messages = _conversation != null
         ? List.from(_conversation!.messages)
         : MockMessagesData.getMessages(widget.conversationId);

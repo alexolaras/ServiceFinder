@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/usecases/get_cached_user_usecase.dart';
 import '../../domain/usecases/login_usecase.dart';
@@ -38,7 +39,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       LoginParams(email: event.email, password: event.password),
     );
     result.fold(
-      (failure) => emit(AuthError(message: failure.message)),
+      (failure) => emit(AuthError(
+        message: failure.message,
+        validationErrors:
+            failure is ServerFailure ? failure.validationErrors : null,
+      )),
       (user) => emit(AuthAuthenticated(user: user)),
     );
   }
@@ -56,7 +61,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       ),
     );
     result.fold(
-      (failure) => emit(AuthError(message: failure.message)),
+      (failure) => emit(AuthError(
+        message: failure.message,
+        validationErrors:
+            failure is ServerFailure ? failure.validationErrors : null,
+      )),
       (user) => emit(AuthAuthenticated(user: user)),
     );
   }

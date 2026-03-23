@@ -10,6 +10,7 @@ import '../../../../core/widgets/sf_search_bar.dart';
 import '../../../../core/widgets/sf_section_header.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_avatar.dart';
+import '../../../../core/widgets/sf_empty_state.dart';
 import '../../../../core/widgets/sf_rating_row.dart';
 import '../bloc/category_bloc.dart';
 import '../bloc/category_event.dart';
@@ -175,6 +176,19 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                   ),
                 );
               }
+              if (state is CategoryError) {
+                return SliverToBoxAdapter(
+                  child: SfEmptyState(
+                    icon: Icons.error_outline,
+                    title: 'Could not load services',
+                    description: state.message,
+                    actionText: 'Retry',
+                    onAction: () => context
+                        .read<CategoryBloc>()
+                        .add(const CategoriesFetchRequested()),
+                  ),
+                );
+              }
               return const SliverToBoxAdapter(child: SizedBox.shrink());
             },
           ),
@@ -265,7 +279,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                                       SfRatingRow(rating: provider.rating),
                                       const SizedBox(width: AppSpacing.md),
                                       if (provider.distanceKm != null) ...[
-                                        Icon(Icons.location_on,
+                                        const Icon(Icons.location_on,
                                             size: 14,
                                             color: AppColors.textSecondary),
                                         const SizedBox(width: 2),
@@ -297,6 +311,21 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                               ),
                         );
                       },
+                    );
+                  }
+                  if (state is ProviderListError) {
+                    return SfEmptyState(
+                      icon: Icons.error_outline,
+                      title: 'Could not load providers',
+                      description: state.message,
+                      actionText: 'Retry',
+                      onAction: () => context
+                          .read<ProviderListBloc>()
+                          .add(const NearbyProvidersFetchRequested(
+                            latitude: 47.0105,
+                            longitude: 28.8638,
+                            radiusKm: 10,
+                          )),
                     );
                   }
                   return const SizedBox.shrink();

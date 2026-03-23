@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/network/network_info.dart';
+import '../../../../core/utils/logger.dart';
 import '../datasources/profile_remote_datasource.dart';
 import '../../domain/entities/profile_entity.dart';
 import '../../domain/repositories/profile_repository.dart';
@@ -25,7 +26,16 @@ class ProfileRepositoryImpl implements ProfileRepository {
       final profile = await _remoteDataSource.getProfile();
       return Right(profile);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'ProfileRepository:getProfile');
+      return const Left(UnexpectedFailure());
     }
   }
 
@@ -46,7 +56,16 @@ class ProfileRepositoryImpl implements ProfileRepository {
       );
       return Right(profile);
     } on ServerException catch (e) {
-      return Left(ServerFailure(message: e.message));
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'ProfileRepository:updateProfile');
+      return const Left(UnexpectedFailure());
     }
   }
 }

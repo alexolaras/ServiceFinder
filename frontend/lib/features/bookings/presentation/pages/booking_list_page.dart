@@ -8,6 +8,7 @@ import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/widgets/sf_empty_state.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../bloc/booking_bloc.dart';
 import '../bloc/booking_event.dart';
@@ -172,6 +173,19 @@ class _BookingListPageState extends State<BookingListPage> {
                             duration: 400.ms,
                           );
                     },
+                  ),
+                );
+              }
+              if (state is BookingError) {
+                return SliverToBoxAdapter(
+                  child: SfEmptyState(
+                    icon: Icons.error_outline,
+                    title: 'Could not load bookings',
+                    description: state.message,
+                    actionText: 'Retry',
+                    onAction: () => context
+                        .read<BookingBloc>()
+                        .add(const BookingsFetchRequested()),
                   ),
                 );
               }
