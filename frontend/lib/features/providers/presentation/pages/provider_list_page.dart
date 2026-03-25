@@ -8,6 +8,7 @@ import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/widgets/sf_chip.dart';
 import '../../../../core/widgets/sf_empty_state.dart';
+import '../../../../core/widgets/sf_search_bar.dart';
 import '../bloc/provider_filter_cubit.dart';
 import '../bloc/provider_filter_state.dart';
 import '../bloc/provider_list_bloc.dart';
@@ -18,8 +19,13 @@ import 'widgets/provider_card.dart';
 
 class ProviderListPage extends StatefulWidget {
   final String categoryId;
+  final String? searchQuery;
 
-  const ProviderListPage({super.key, required this.categoryId});
+  const ProviderListPage({
+    super.key,
+    required this.categoryId,
+    this.searchQuery,
+  });
 
   @override
   State<ProviderListPage> createState() => _ProviderListPageState();
@@ -27,16 +33,25 @@ class ProviderListPage extends StatefulWidget {
 
 class _ProviderListPageState extends State<ProviderListPage> {
   int _activeFilterIndex = 0;
+  late final TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
+    _searchController = TextEditingController(text: widget.searchQuery);
     _fetchProviders();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _fetchProviders() {
     final filter = context.read<ProviderFilterCubit>().state.filter.copyWith(
-          categoryId: widget.categoryId,
+          categoryId: widget.categoryId.isEmpty ? null : widget.categoryId,
+          searchQuery: widget.searchQuery,
         );
     context
         .read<ProviderListBloc>()
@@ -115,7 +130,21 @@ class _ProviderListPageState extends State<ProviderListPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // Search bar
+                    SfSearchBar(
+                      controller: _searchController,
+                      hint: 'Search providers...',
+                      onSubmitted: (query) {
+                        final trimmed = query.trim();
+                        context.read<ProviderFilterCubit>().updateSearchQuery(
+                              trimmed.isEmpty ? null : trimmed,
+                            );
+                      },
+                    ),
+
+                    const SizedBox(height: AppSpacing.md),
 
                     // Filter chips
                     SingleChildScrollView(
@@ -205,6 +234,11 @@ class _ProviderListPageState extends State<ProviderListPage> {
                           onBook: () => context.goNamed(
                             RouteNames.bookingForm,
                             queryParameters: {'providerId': provider.id},
+                            extra: {
+                              'providerName': provider.name,
+                              'providerRating': provider.rating,
+                              'availability': provider.availability,
+                            },
                           ),
                         )
                             .animate()

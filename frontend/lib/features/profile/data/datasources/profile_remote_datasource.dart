@@ -24,7 +24,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       final response = await _apiClient.dio.get(ApiEndpoints.profile);
       return ProfileModel.fromJson(response.data as Map<String, dynamic>);
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 
@@ -45,7 +45,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       );
       return ProfileModel.fromJson(response.data as Map<String, dynamic>);
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 }

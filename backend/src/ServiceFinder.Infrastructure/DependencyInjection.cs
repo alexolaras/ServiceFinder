@@ -39,7 +39,18 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         // Authentication
-        var jwtKey = configuration["JwtSettings:SecretKey"]!;
+        var jwtKey = configuration["JwtSettings:SecretKey"];
+        if (string.IsNullOrWhiteSpace(jwtKey))
+            throw new InvalidOperationException(
+                "JWT secret key is not configured. " +
+                "Development: run `dotnet user-secrets set \"JwtSettings:SecretKey\" \"<your-secret>\"` in the API project. " +
+                "Production: set the environment variable `JwtSettings__SecretKey`.");
+
+        if (System.Text.Encoding.UTF8.GetByteCount(jwtKey) < 32)
+            throw new InvalidOperationException(
+                "JWT secret key is too short. HS256 requires at least 256 bits (32 bytes). " +
+                "Use a key of at least 32 characters.");
+
         services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -50,7 +61,7 @@ public static class DependencyInjection
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!)),
                 ValidateIssuer = true,
                 ValidIssuer = configuration["JwtSettings:Issuer"],
                 ValidateAudience = true,

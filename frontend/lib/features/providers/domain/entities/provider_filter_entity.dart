@@ -1,5 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+/// Sentinel used to explicitly clear a nullable field in [copyWith].
+const _cleared = Object();
+
 /// Holds the active filter criteria for searching providers.
 class ProviderFilterEntity extends Equatable {
   final String? categoryId;
@@ -20,12 +23,13 @@ class ProviderFilterEntity extends Equatable {
     this.pageSize = 20,
   });
 
+  /// Pass [clearSearchQuery] as `true` to explicitly set [searchQuery] to null.
   ProviderFilterEntity copyWith({
     String? categoryId,
     double? maxDistanceKm,
     double? minRating,
     bool? availableOnly,
-    String? searchQuery,
+    Object? searchQuery = _cleared,
     int? page,
     int? pageSize,
   }) {
@@ -34,7 +38,9 @@ class ProviderFilterEntity extends Equatable {
       maxDistanceKm: maxDistanceKm ?? this.maxDistanceKm,
       minRating: minRating ?? this.minRating,
       availableOnly: availableOnly ?? this.availableOnly,
-      searchQuery: searchQuery ?? this.searchQuery,
+      searchQuery: searchQuery == _cleared
+          ? this.searchQuery
+          : searchQuery as String?,
       page: page ?? this.page,
       pageSize: pageSize ?? this.pageSize,
     );

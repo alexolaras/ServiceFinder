@@ -7,6 +7,7 @@ import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
@@ -16,6 +17,8 @@ import '../../../../core/widgets/sf_stat_column.dart';
 import '../../../../core/widgets/sf_sticky_bottom_bar.dart';
 import '../../domain/entities/provider_entity.dart';
 import '../../domain/entities/review_entity.dart';
+import '../../../reviews/presentation/bloc/create_review_cubit.dart';
+import '../../../reviews/presentation/widgets/review_form_sheet.dart';
 import '../bloc/provider_detail_cubit.dart';
 import '../bloc/provider_detail_state.dart';
 
@@ -150,19 +153,27 @@ class _DetailContent extends StatelessWidget {
                       ],
 
                       // ── Reviews ──
-                      if (provider.reviews.isNotEmpty) ...[
-                        SfSectionHeader(
-                          title: 'Reviews',
-                          actionText: provider.reviews.length > 3
-                              ? 'See All'
-                              : null,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
+                      SfSectionHeader(
+                        title: 'Reviews',
+                        actionText: provider.reviews.length > 3
+                            ? 'See All'
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      if (provider.reviews.isNotEmpty)
                         ...provider.reviews
                             .take(3)
-                            .map((r) => _ReviewCard(review: r)),
-                        const SizedBox(height: AppSpacing.lg),
-                      ],
+                            .map((r) => _ReviewCard(review: r))
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: Text(
+                            'No reviews yet. Be the first to review!',
+                            style: AppTextStyles.bodyMedium,
+                          ),
+                        ),
+                      _WriteReviewButton(provider: provider),
+                      const SizedBox(height: AppSpacing.lg),
 
                       const SizedBox(height: AppSpacing.xxxl),
                     ],
@@ -527,6 +538,57 @@ class _ReviewCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────
+// Write review button
+// ─────────────────────────────────────────────────────────
+
+class _WriteReviewButton extends StatelessWidget {
+  final ProviderEntity provider;
+  const _WriteReviewButton({required this.provider});
+
+  Future<void> _openReviewSheet(BuildContext context) async {
+    final cubit = context.read<ProviderDetailCubit>();
+    final review = await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.offWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (_) => BlocProvider(
+        create: (_) => sl<CreateReviewCubit>(),
+        child: ReviewFormSheet(
+          providerId: provider.id,
+          providerName: provider.name,
+        ),
+      ),
+    );
+    if (review != null && context.mounted) {
+      cubit.fetchProvider(provider.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: () => _openReviewSheet(context),
+      icon: const Icon(Icons.rate_review_outlined, size: 18),
+      label: const Text('Write a Review'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.amber,
+        side: const BorderSide(color: AppColors.amber),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xxl,
+          vertical: AppSpacing.md,
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────
 // Bottom bar
 // ─────────────────────────────────────────────────────────
 
@@ -570,6 +632,7 @@ class _BottomBar extends StatelessWidget {
                 extra: {
                   'providerName': provider.name,
                   'providerRating': provider.rating,
+                  'availability': provider.availability,
                 },
               ),
             ),

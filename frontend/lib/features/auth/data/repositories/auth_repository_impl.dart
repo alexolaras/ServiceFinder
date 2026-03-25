@@ -93,20 +93,13 @@ class AuthRepositoryImpl implements AuthRepository {
       if (await _networkInfo.isConnected) {
         await _remoteDataSource.logout();
       }
-      await _localDataSource.clearAuthData();
-      return const Right(null);
-    } on ServerException catch (e) {
-      return Left(ServerFailure(
-        message: e.message,
-        statusCode: e.statusCode,
-        validationErrors: e.validationErrors,
-      ));
-    } on NetworkException {
-      return const Left(NetworkFailure());
     } catch (e, st) {
+      // Server logout is best-effort — a 401 here just means the token was
+      // already expired. Always clear local auth data so the user is logged out.
       AppLogger.error(e, st, 'AuthRepository:logout');
-      return const Left(UnexpectedFailure());
     }
+    await _localDataSource.clearAuthData();
+    return const Right(null);
   }
 
   @override

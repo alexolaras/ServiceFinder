@@ -40,6 +40,10 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         providerId: event.providerId,
         scheduledAt: event.scheduledAt,
         notes: event.notes,
+        serviceType: event.serviceType,
+        address: event.address,
+        price: event.price,
+        timeSlot: event.timeSlot,
       ),
     );
     result.fold(

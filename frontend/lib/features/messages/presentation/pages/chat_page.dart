@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
-import '../../data/mock_messages_data.dart';
 import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
+import '../bloc/chat_bloc.dart';
+import '../bloc/chat_event.dart';
+import '../bloc/chat_state.dart';
+import '../widgets/time_formatter.dart';
 
 class ChatPage extends StatefulWidget {
   final String conversationId;
@@ -25,29 +29,20 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  late List<MessageEntity> _messages;
-  ConversationEntity? _conversation;
 
   @override
   void initState() {
     super.initState();
-    final conversations = MockMessagesData.conversations;
-    _conversation = widget.conversation ??
-        conversations
-            .cast<ConversationEntity?>()
-            .firstWhere(
-              (c) => c!.id == widget.conversationId,
-              orElse: () => conversations.isNotEmpty
-                  ? conversations.first
-                  : null,
-            );
-    _messages = _conversation != null
-        ? List.from(_conversation!.messages)
-        : MockMessagesData.getMessages(widget.conversationId);
+    context
+        .read<ChatBloc>()
+        .add(ChatStarted(conversationId: widget.conversationId));
   }
 
   @override
   void dispose() {
+    context
+        .read<ChatBloc>()
+        .add(ChatLeft(conversationId: widget.conversationId));
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -57,16 +52,10 @@ class _ChatPageState extends State<ChatPage> {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
 
-    setState(() {
-      _messages.add(MessageEntity(
-        id: 'new_${DateTime.now().millisecondsSinceEpoch}',
-        conversationId: widget.conversationId,
-        senderId: 'user',
-        text: text,
-        timestamp: DateTime.now(),
-        isFromUser: true,
-      ));
-    });
+    context.read<ChatBloc>().add(ChatMessageSendRequested(
+          conversationId: widget.conversationId,
+          text: text,
+        ));
     _inputController.clear();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -91,29 +80,87 @@ class _ChatPageState extends State<ChatPage> {
         children: [
           // ── Header ──
           _ChatHeader(
-            conversation: _conversation,
+            conversation: widget.conversation,
             topPadding: topPadding,
             onBack: () => Navigator.of(context).pop(),
           ),
 
           // ── Messages ──
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.lg,
-              ),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[index];
-                return _MessageBubble(
-                  message: msg,
-                  providerName: _conversation?.providerName ?? '',
-                ).animate().fadeIn(
-                      delay: Duration(milliseconds: index * 30),
-                      duration: const Duration(milliseconds: 200),
+            child: BlocConsumer<ChatBloc, ChatState>(
+              listener: (context, state) {
+                if (state is ChatLoaded) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (_scrollController.hasClients) {
+                      _scrollController.jumpTo(
+                        _scrollController.position.maxScrollExtent,
+                      );
+                    }
+                  });
+                }
+              },
+              builder: (context, state) {
+                if (state is ChatLoading || state is ChatInitial) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: AppColors.amber),
+                  );
+                }
+
+                if (state is ChatError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(state.message, style: AppTextStyles.bodyMedium),
+                        const SizedBox(height: AppSpacing.md),
+                        TextButton(
+                          onPressed: () => context.read<ChatBloc>().add(
+                                ChatStarted(
+                                    conversationId: widget.conversationId),
+                              ),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                if (state is ChatLoaded) {
+                  final messages = state.messages;
+
+                  if (messages.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No messages yet. Say hi!',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
                     );
+                  }
+
+                  return ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.lg,
+                    ),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final msg = messages[index];
+                      return _MessageBubble(
+                        message: msg,
+                        providerName:
+                            widget.conversation?.providerName ?? '',
+                      ).animate().fadeIn(
+                            delay: Duration(milliseconds: index * 30),
+                            duration: const Duration(milliseconds: 200),
+                          );
+                    },
+                  );
+                }
+
+                return const SizedBox.shrink();
               },
             ),
           ),
@@ -372,7 +419,7 @@ class _MessageBubble extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                MockMessagesData.formatMessageTime(message.timestamp),
+                TimeFormatter.formatMessageTime(message.timestamp),
                 style: AppTextStyles.bodySmall.copyWith(fontSize: 10),
               ),
             ],

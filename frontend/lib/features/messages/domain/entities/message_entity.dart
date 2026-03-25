@@ -1,4 +1,6 @@
-class MessageEntity {
+import 'package:equatable/equatable.dart';
+
+class MessageEntity extends Equatable {
   final String id;
   final String conversationId;
   final String senderId;
@@ -14,4 +16,7 @@ class MessageEntity {
     required this.timestamp,
     required this.isFromUser,
   });
+
+  @override
+  List<Object?> get props => [id, conversationId, senderId, text, timestamp, isFromUser];
 }

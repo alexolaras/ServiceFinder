@@ -20,4 +20,11 @@ class ApiEndpoints {
 
   static const String profile = '/profile';
   static const String updateProfile = '/profile';
+
+  static String providerReviews(String providerId) =>
+      '/providers/$providerId/reviews';
+
+  static const String conversations = '/messages/conversations';
+  static String conversationMessages(String conversationId) =>
+      '/messages/conversations/$conversationId/messages';
 }

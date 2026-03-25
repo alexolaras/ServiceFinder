@@ -8,6 +8,10 @@ abstract class BookingRemoteDataSource {
     required String providerId,
     required DateTime scheduledAt,
     String? notes,
+    String? serviceType,
+    String? address,
+    double? price,
+    String? timeSlot,
   });
 
   Future<List<BookingModel>> getUserBookings();
@@ -31,6 +35,10 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     required String providerId,
     required DateTime scheduledAt,
     String? notes,
+    String? serviceType,
+    String? address,
+    double? price,
+    String? timeSlot,
   }) async {
     try {
       final response = await _apiClient.dio.post(
@@ -38,12 +46,16 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         data: {
           'provider_id': providerId,
           'scheduled_at': scheduledAt.toIso8601String(),
-          'notes': ?notes,
+          if (notes != null) 'notes': notes,
+          if (serviceType != null) 'service_type': serviceType,
+          if (address != null) 'address': address,
+          if (price != null) 'price': price,
+          if (timeSlot != null) 'time_slot': timeSlot,
         },
       );
       return BookingModel.fromJson(response.data as Map<String, dynamic>);
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 
@@ -56,7 +68,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
           .map((json) => BookingModel.fromJson(json as Map<String, dynamic>))
           .toList();
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 
@@ -84,7 +96,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       final List<dynamic> data = response.data as List<dynamic>;
       return data.map((e) => e.toString()).toList();
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 }

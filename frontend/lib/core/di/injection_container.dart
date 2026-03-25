@@ -63,6 +63,25 @@ import '../../features/profile/domain/usecases/get_profile_usecase.dart';
 import '../../features/profile/domain/usecases/update_profile_usecase.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 
+// Feature imports – Reviews
+import '../../features/reviews/data/datasources/review_remote_datasource.dart';
+import '../../features/reviews/data/repositories/review_repository_impl.dart';
+import '../../features/reviews/domain/repositories/review_repository.dart';
+import '../../features/reviews/domain/usecases/create_review_usecase.dart';
+import '../../features/reviews/presentation/bloc/create_review_cubit.dart';
+
+// Feature imports – Messages
+import '../../features/messages/data/datasources/message_remote_datasource.dart';
+import '../../features/messages/data/datasources/chat_signalr_service.dart';
+import '../../features/messages/data/repositories/message_repository_impl.dart';
+import '../../features/messages/domain/repositories/message_repository.dart';
+import '../../features/messages/domain/usecases/get_conversations_usecase.dart';
+import '../../features/messages/domain/usecases/get_messages_usecase.dart';
+import '../../features/messages/domain/usecases/send_message_usecase.dart';
+import '../../features/messages/domain/usecases/create_conversation_usecase.dart';
+import '../../features/messages/presentation/bloc/conversations_bloc.dart';
+import '../../features/messages/presentation/bloc/chat_bloc.dart';
+
 final sl = GetIt.instance;
 
 Future<void> initDependencies() async {
@@ -185,5 +204,45 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => ProfileBloc(
         getProfileUseCase: sl(),
         updateProfileUseCase: sl(),
+      ));
+
+  // ── Reviews ──
+  sl.registerLazySingleton<ReviewRemoteDataSource>(
+    () => ReviewRemoteDataSourceImpl(apiClient: sl()),
+  );
+  sl.registerLazySingleton<ReviewRepository>(
+    () => ReviewRepositoryImpl(
+      remoteDataSource: sl(),
+      networkInfo: sl(),
+    ),
+  );
+  sl.registerLazySingleton(() => CreateReviewUseCase(sl()));
+  sl.registerFactory(() => CreateReviewCubit(createReviewUseCase: sl()));
+
+  // ── Messages ──
+  sl.registerLazySingleton<MessageRemoteDataSource>(
+    () => MessageRemoteDataSourceImpl(apiClient: sl()),
+  );
+  sl.registerLazySingleton(
+    () => ChatSignalRService(secureStorage: sl()),
+  );
+  sl.registerLazySingleton<MessageRepository>(
+    () => MessageRepositoryImpl(
+      remoteDataSource: sl(),
+      networkInfo: sl(),
+    ),
+  );
+  sl.registerLazySingleton(() => GetConversationsUseCase(sl()));
+  sl.registerLazySingleton(() => GetMessagesUseCase(sl()));
+  sl.registerLazySingleton(() => SendMessageUseCase(sl()));
+  sl.registerLazySingleton(() => CreateConversationUseCase(sl()));
+  sl.registerFactory(() => ConversationsBloc(
+        getConversationsUseCase: sl(),
+        createConversationUseCase: sl(),
+      ));
+  sl.registerFactory(() => ChatBloc(
+        getMessagesUseCase: sl(),
+        sendMessageUseCase: sl(),
+        signalRService: sl(),
       ));
 }

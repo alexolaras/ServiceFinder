@@ -22,6 +22,10 @@ class BookingRepositoryImpl implements BookingRepository {
     required String providerId,
     required DateTime scheduledAt,
     String? notes,
+    String? serviceType,
+    String? address,
+    double? price,
+    String? timeSlot,
   }) async {
     if (!await _networkInfo.isConnected) {
       return const Left(NetworkFailure());
@@ -31,6 +35,10 @@ class BookingRepositoryImpl implements BookingRepository {
         providerId: providerId,
         scheduledAt: scheduledAt,
         notes: notes,
+        serviceType: serviceType,
+        address: address,
+        price: price,
+        timeSlot: timeSlot,
       );
       return Right(booking);
     } on ServerException catch (e) {

@@ -56,10 +56,16 @@ class ProviderRepositoryImpl implements ProviderRepository {
   @override
   Future<Either<Failure, ProviderEntity>> getProviderDetail(String id) async {
     if (!await _networkInfo.isConnected) {
-      return const Left(NetworkFailure());
+      try {
+        final cached = await _localDataSource.getCachedProviderDetail(id);
+        return Right(cached);
+      } on CacheException {
+        return const Left(NetworkFailure());
+      }
     }
     try {
       final provider = await _remoteDataSource.getProviderDetail(id);
+      await _localDataSource.cacheProviderDetail(provider);
       return Right(provider);
     } on ServerException catch (e) {
       return Left(ServerFailure(
@@ -83,7 +89,12 @@ class ProviderRepositoryImpl implements ProviderRepository {
     String? categoryId,
   }) async {
     if (!await _networkInfo.isConnected) {
-      return const Left(NetworkFailure());
+      try {
+        final cached = await _localDataSource.getCachedNearbyProviders();
+        return Right(cached);
+      } on CacheException {
+        return const Left(NetworkFailure());
+      }
     }
     try {
       final providers = await _remoteDataSource.getNearbyProviders(
@@ -92,6 +103,7 @@ class ProviderRepositoryImpl implements ProviderRepository {
         radiusKm: radiusKm,
         categoryId: categoryId,
       );
+      await _localDataSource.cacheNearbyProviders(providers);
       return Right(providers);
     } on ServerException catch (e) {
       return Left(ServerFailure(

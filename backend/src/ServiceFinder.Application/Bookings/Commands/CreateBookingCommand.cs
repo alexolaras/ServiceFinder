@@ -6,4 +6,8 @@ namespace ServiceFinder.Application.Bookings.Commands;
 public sealed record CreateBookingCommand(
     string ProviderId,
     DateTime ScheduledAt,
-    string? Notes = null) : IRequest<BookingDto>;
+    string? Notes = null,
+    string? ServiceType = null,
+    string? Address = null,
+    double? Price = null,
+    string? TimeSlot = null) : IRequest<BookingDto>;

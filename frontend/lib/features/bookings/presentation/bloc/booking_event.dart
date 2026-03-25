@@ -11,15 +11,23 @@ class BookingCreateRequested extends BookingEvent {
   final String providerId;
   final DateTime scheduledAt;
   final String? notes;
+  final String? serviceType;
+  final String? address;
+  final double? price;
+  final String? timeSlot;
 
   const BookingCreateRequested({
     required this.providerId,
     required this.scheduledAt,
     this.notes,
+    this.serviceType,
+    this.address,
+    this.price,
+    this.timeSlot,
   });
 
   @override
-  List<Object?> get props => [providerId, scheduledAt, notes];
+  List<Object?> get props => [providerId, scheduledAt, notes, serviceType, address, price, timeSlot];
 }
 
 class BookingsFetchRequested extends BookingEvent {

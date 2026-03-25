@@ -39,8 +39,9 @@ public class AuthController : ControllerBase
 
     [HttpPost("logout")]
     [Authorize]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout(CancellationToken ct)
     {
+        await _mediator.Send(new LogoutCommand(), ct);
         return NoContent();
     }
 }

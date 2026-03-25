@@ -46,7 +46,7 @@ public static class DataSeeder
         // ── Providers ──
         var p1 = DomainServiceProvider.Create(
             providerUser1.Id, "Maria Ionescu", plumbing.Id,
-            new Location(44.4268, 26.1025),
+            new Location(47.0145, 28.8580),
             description: "Expert plumber with 10+ years experience",
             phone: "+40711111111",
             bio: "Certified plumber specializing in residential and commercial installations.",
@@ -54,7 +54,7 @@ public static class DataSeeder
 
         var p2 = DomainServiceProvider.Create(
             providerUser2.Id, "Ion Popescu", electrical.Id,
-            new Location(44.4355, 26.0986),
+            new Location(47.0227, 28.8353),
             description: "Licensed electrician for all your needs",
             phone: "+40722222222",
             bio: "Licensed master electrician. Fast, reliable, and affordable.",
@@ -62,7 +62,7 @@ public static class DataSeeder
 
         var p3 = DomainServiceProvider.Create(
             providerUser3.Id, "Elena Dumitrescu", cleaning.Id,
-            new Location(44.4190, 26.1070),
+            new Location(47.0058, 28.8710),
             description: "Professional cleaning services",
             phone: "+40733333333",
             bio: "Eco-friendly cleaning solutions for homes and offices.",
@@ -70,7 +70,7 @@ public static class DataSeeder
 
         var p4 = DomainServiceProvider.Create(
             providerUser4.Id, "Andrei Vasile", gardening.Id,
-            new Location(44.4410, 26.0920),
+            new Location(47.0310, 28.8490),
             description: "Landscape design and garden maintenance",
             phone: "+40744444444",
             bio: "Transforming outdoor spaces into beautiful gardens.",

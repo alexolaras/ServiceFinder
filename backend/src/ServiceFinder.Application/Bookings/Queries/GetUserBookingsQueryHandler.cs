@@ -1,4 +1,3 @@
-using System.Text.Json;
 using MediatR;
 using ServiceFinder.Application.Bookings.DTOs;
 using ServiceFinder.Application.Common.Interfaces;
@@ -17,22 +16,6 @@ public sealed class GetUserBookingsQueryHandler(IBookingRepository repo, ICurren
 
         var bookings = await repo.GetByUserIdAsync(userId, ct);
 
-        return bookings.Select(b => new BookingDto
-        {
-            Id = b.Id.ToString(),
-            UserId = b.UserId.ToString(),
-            ProviderId = b.ProviderId.ToString(),
-            ProviderName = b.Provider?.Name ?? "",
-            CategoryName = b.Provider?.Category?.Name ?? "",
-            ScheduledAt = b.ScheduledAt,
-            Status = JsonNamingPolicy.CamelCase.ConvertName(b.Status.ToString()),
-            Notes = b.Notes,
-            CreatedAt = b.CreatedAt,
-            ProviderAvatarUrl = b.Provider?.AvatarUrl,
-            ServiceType = b.ServiceType,
-            Address = b.Address,
-            Price = b.Price,
-            TimeSlot = b.TimeSlot,
-        }).ToList();
+        return bookings.Select(b => BookingDto.FromEntity(b)).ToList();
     }
 }

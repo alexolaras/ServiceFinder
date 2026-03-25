@@ -1,19 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
-import '../../data/mock_messages_data.dart';
 import '../../domain/entities/conversation_entity.dart';
+import '../bloc/conversations_bloc.dart';
+import '../bloc/conversations_event.dart';
+import '../bloc/conversations_state.dart';
+import '../widgets/time_formatter.dart';
 
-class MessagesPage extends StatelessWidget {
+class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key});
 
   @override
+  State<MessagesPage> createState() => _MessagesPageState();
+}
+
+class _MessagesPageState extends State<MessagesPage> {
+  @override
+  void initState() {
+    super.initState();
+    context
+        .read<ConversationsBloc>()
+        .add(const ConversationsFetchRequested());
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final conversations = MockMessagesData.conversations;
     final topPadding = MediaQuery.of(context).padding.top;
 
     return Scaffold(
@@ -51,21 +67,73 @@ class MessagesPage extends StatelessWidget {
 
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
 
-          // ── Conversation List ──
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final conv = conversations[index];
-                return _ConversationCard(
-                  conversation: conv,
-                  onTap: () => context.push('/messages/${conv.id}', extra: conv),
-                ).animate().fadeIn(
-                      delay: Duration(milliseconds: index * 60),
-                      duration: const Duration(milliseconds: 300),
-                    );
-              },
-              childCount: conversations.length,
-            ),
+          // ── Content ──
+          BlocBuilder<ConversationsBloc, ConversationsState>(
+            builder: (context, state) {
+              if (state is ConversationsLoading || state is ConversationsInitial) {
+                return const SliverFillRemaining(
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.amber),
+                  ),
+                );
+              }
+
+              if (state is ConversationsError) {
+                return SliverFillRemaining(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(state.message, style: AppTextStyles.bodyMedium),
+                        const SizedBox(height: AppSpacing.md),
+                        TextButton(
+                          onPressed: () => context
+                              .read<ConversationsBloc>()
+                              .add(const ConversationsFetchRequested()),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              if (state is ConversationsLoaded) {
+                final conversations = state.conversations;
+
+                if (conversations.isEmpty) {
+                  return SliverFillRemaining(
+                    child: Center(
+                      child: Text(
+                        'No conversations yet',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final conv = conversations[index];
+                      return _ConversationCard(
+                        conversation: conv,
+                        onTap: () =>
+                            context.push('/messages/${conv.id}', extra: conv),
+                      ).animate().fadeIn(
+                            delay: Duration(milliseconds: index * 60),
+                            duration: const Duration(milliseconds: 300),
+                          );
+                    },
+                    childCount: conversations.length,
+                  ),
+                );
+              }
+
+              return const SliverToBoxAdapter(child: SizedBox.shrink());
+            },
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
@@ -155,7 +223,7 @@ class _ConversationCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        MockMessagesData.formatTime(
+                        TimeFormatter.formatConversationTime(
                             conversation.lastMessageTime),
                         style: AppTextStyles.bodySmall.copyWith(
                           fontSize: 11,
@@ -225,7 +293,6 @@ class _ConversationCard extends StatelessWidget {
   }
 }
 
-/// Circular avatar showing provider initials with a consistent color.
 class _ProviderAvatar extends StatelessWidget {
   final String name;
   final double size;

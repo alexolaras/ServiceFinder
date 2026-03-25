@@ -8,6 +8,10 @@ abstract class BookingRepository {
     required String providerId,
     required DateTime scheduledAt,
     String? notes,
+    String? serviceType,
+    String? address,
+    double? price,
+    String? timeSlot,
   });
 
   Future<Either<Failure, List<BookingEntity>>> getUserBookings();

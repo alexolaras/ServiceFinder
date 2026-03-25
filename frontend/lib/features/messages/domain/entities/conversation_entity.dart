@@ -1,6 +1,6 @@
-import 'message_entity.dart';
+import 'package:equatable/equatable.dart';
 
-class ConversationEntity {
+class ConversationEntity extends Equatable {
   final String id;
   final String providerId;
   final String providerName;
@@ -10,18 +10,29 @@ class ConversationEntity {
   final DateTime lastMessageTime;
   final int unreadCount;
   final bool isOnline;
-  final List<MessageEntity> messages;
 
-  ConversationEntity({
+  const ConversationEntity({
     required this.id,
     required this.providerId,
     required this.providerName,
     this.providerSpecialty = '',
-    required this.providerAvatarUrl,
-    required this.lastMessage,
+    this.providerAvatarUrl = '',
+    this.lastMessage = '',
     required this.lastMessageTime,
-    required this.unreadCount,
+    this.unreadCount = 0,
     this.isOnline = false,
-    this.messages = const [],
   });
+
+  @override
+  List<Object?> get props => [
+        id,
+        providerId,
+        providerName,
+        providerSpecialty,
+        providerAvatarUrl,
+        lastMessage,
+        lastMessageTime,
+        unreadCount,
+        isOnline,
+      ];
 }

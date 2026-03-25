@@ -1,4 +1,3 @@
-using System.Text.Json;
 using MediatR;
 using ServiceFinder.Application.Bookings.DTOs;
 using ServiceFinder.Application.Common.Interfaces;
@@ -49,27 +48,13 @@ public sealed class CreateBookingCommandHandler
         if (hasConflict)
             throw new BookingConflictException();
 
-        var booking = Booking.Create(userId, providerId, scheduledAtUtc, request.Notes);
+        var booking = Booking.Create(
+            userId, providerId, scheduledAtUtc, request.Notes,
+            request.ServiceType, request.Address, request.Price, request.TimeSlot);
 
         await _bookingRepo.AddAsync(booking, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new BookingDto
-        {
-            Id = booking.Id.ToString(),
-            UserId = userId.ToString(),
-            ProviderId = provider.Id.ToString(),
-            ProviderName = provider.Name,
-            CategoryName = provider.Category?.Name ?? "",
-            ScheduledAt = booking.ScheduledAt,
-            Status = JsonNamingPolicy.CamelCase.ConvertName(booking.Status.ToString()),
-            Notes = booking.Notes,
-            CreatedAt = booking.CreatedAt,
-            ProviderAvatarUrl = provider.AvatarUrl,
-            ServiceType = booking.ServiceType,
-            Address = booking.Address,
-            Price = booking.Price,
-            TimeSlot = booking.TimeSlot,
-        };
+        return BookingDto.FromEntity(booking, provider);
     }
 }

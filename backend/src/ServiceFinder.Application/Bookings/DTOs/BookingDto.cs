@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using ServiceFinder.Domain.Entities;
 
 namespace ServiceFinder.Application.Bookings.DTOs;
 
@@ -45,4 +47,26 @@ public sealed class BookingDto
 
     [JsonPropertyName("time_slot")]
     public string? TimeSlot { get; init; }
+
+    public static BookingDto FromEntity(Booking booking, ServiceProvider? provider = null)
+    {
+        var p = provider ?? booking.Provider;
+        return new BookingDto
+        {
+            Id = booking.Id.ToString(),
+            UserId = booking.UserId.ToString(),
+            ProviderId = booking.ProviderId.ToString(),
+            ProviderName = p?.Name ?? "",
+            CategoryName = p?.Category?.Name ?? "",
+            ScheduledAt = booking.ScheduledAt,
+            Status = JsonNamingPolicy.CamelCase.ConvertName(booking.Status.ToString()),
+            Notes = booking.Notes,
+            CreatedAt = booking.CreatedAt,
+            ProviderAvatarUrl = p?.AvatarUrl,
+            ServiceType = booking.ServiceType,
+            Address = booking.Address,
+            Price = booking.Price,
+            TimeSlot = booking.TimeSlot,
+        };
+    }
 }

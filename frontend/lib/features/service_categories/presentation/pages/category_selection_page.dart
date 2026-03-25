@@ -6,6 +6,8 @@ import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../../core/usecases/usecase.dart';
 import '../../../../core/widgets/sf_search_bar.dart';
 import '../../../../core/widgets/sf_section_header.dart';
 import '../../../../core/widgets/sf_card.dart';
@@ -15,6 +17,7 @@ import '../../../../core/widgets/sf_rating_row.dart';
 import '../bloc/category_bloc.dart';
 import '../bloc/category_event.dart';
 import '../bloc/category_state.dart';
+import '../../../map/domain/usecases/get_current_location_usecase.dart';
 import '../../../providers/presentation/bloc/provider_list_bloc.dart';
 import '../../../providers/presentation/bloc/provider_list_event.dart';
 import '../../../providers/presentation/bloc/provider_list_state.dart';
@@ -28,14 +31,43 @@ class CategorySelectionPage extends StatefulWidget {
 }
 
 class _CategorySelectionPageState extends State<CategorySelectionPage> {
+  static const _defaultRadiusKm = 10.0;
+
+  String _locationLabel = 'Locating...';
+  double? _latitude;
+  double? _longitude;
+
   @override
   void initState() {
     super.initState();
     context.read<CategoryBloc>().add(const CategoriesFetchRequested());
-    context.read<ProviderListBloc>().add(const NearbyProvidersFetchRequested(
-      latitude: 47.0105,
-      longitude: 28.8638,
-      radiusKm: 10,
+    _fetchLocationAndLoadProviders();
+  }
+
+  Future<void> _fetchLocationAndLoadProviders() async {
+    final result = await sl<GetCurrentLocationUseCase>().call(const NoParams());
+
+    if (!mounted) return;
+
+    result.fold(
+      (failure) {
+        setState(() => _locationLabel = 'Location unavailable');
+      },
+      (location) {
+        _latitude = location.latitude;
+        _longitude = location.longitude;
+        setState(() => _locationLabel = 'Your Location');
+        _loadNearbyProviders();
+      },
+    );
+  }
+
+  void _loadNearbyProviders() {
+    if (_latitude == null || _longitude == null) return;
+    context.read<ProviderListBloc>().add(NearbyProvidersFetchRequested(
+      latitude: _latitude!,
+      longitude: _longitude!,
+      radiusKm: _defaultRadiusKm,
     ));
   }
 
@@ -76,7 +108,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                           color: AppColors.amber, size: 16),
                       const SizedBox(width: 4),
                       Text(
-                        'Chisinau',
+                        _locationLabel,
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500,
@@ -105,7 +137,14 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                   // Search bar
                   SfSearchBar(
                     hint: 'Search services...',
-                    onFilterTap: () {},
+                    onSubmitted: (query) {
+                      final trimmed = query.trim();
+                      if (trimmed.isEmpty) return;
+                      context.goNamed(
+                        RouteNames.providerList,
+                        queryParameters: {'searchQuery': trimmed},
+                      );
+                    },
                   ),
                 ],
               ),
@@ -319,13 +358,13 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                       title: 'Could not load providers',
                       description: state.message,
                       actionText: 'Retry',
-                      onAction: () => context
-                          .read<ProviderListBloc>()
-                          .add(const NearbyProvidersFetchRequested(
-                            latitude: 47.0105,
-                            longitude: 28.8638,
-                            radiusKm: 10,
-                          )),
+                      onAction: () {
+                        if (_latitude != null && _longitude != null) {
+                          _loadNearbyProviders();
+                        } else {
+                          _fetchLocationAndLoadProviders();
+                        }
+                      },
                     );
                   }
                   return const SizedBox.shrink();

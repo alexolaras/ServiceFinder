@@ -9,6 +9,8 @@ class SfSearchBar extends StatelessWidget {
   final String hint;
   final VoidCallback? onFilterTap;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputAction textInputAction;
   final bool hasBlurBackground;
 
   const SfSearchBar({
@@ -17,6 +19,8 @@ class SfSearchBar extends StatelessWidget {
     this.hint = 'Search services...',
     this.onFilterTap,
     this.onChanged,
+    this.onSubmitted,
+    this.textInputAction = TextInputAction.search,
     this.hasBlurBackground = false,
   });
 
@@ -43,6 +47,8 @@ class SfSearchBar extends StatelessWidget {
             child: TextField(
               controller: controller,
               onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              textInputAction: textInputAction,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 14,
                 color: AppColors.textPrimary,

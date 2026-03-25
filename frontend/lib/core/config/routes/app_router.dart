@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../di/injection_container.dart';
 import '../../../features/providers/presentation/bloc/provider_detail_cubit.dart';
+import '../../../features/messages/presentation/bloc/conversations_bloc.dart';
+import '../../../features/messages/presentation/bloc/chat_bloc.dart';
 import 'route_names.dart';
 import 'main_shell.dart';
 import '../../../features/auth/presentation/pages/login_page.dart';
@@ -50,7 +52,12 @@ class AppRouter {
                     builder: (context, state) {
                       final categoryId =
                           state.uri.queryParameters['categoryId'] ?? '';
-                      return ProviderListPage(categoryId: categoryId);
+                      final searchQuery =
+                          state.uri.queryParameters['searchQuery'];
+                      return ProviderListPage(
+                        categoryId: categoryId,
+                        searchQuery: searchQuery,
+                      );
                     },
                     routes: [
                       GoRoute(
@@ -87,7 +94,10 @@ class AppRouter {
               GoRoute(
                 path: '/messages',
                 name: RouteNames.messages,
-                builder: (context, state) => const MessagesPage(),
+                builder: (context, state) => BlocProvider(
+                  create: (_) => sl<ConversationsBloc>(),
+                  child: const MessagesPage(),
+                ),
                 routes: [
                   GoRoute(
                     path: ':conversationId',
@@ -96,9 +106,12 @@ class AppRouter {
                       final conversationId =
                           state.pathParameters['conversationId'] ?? '';
                       final conversation = state.extra as ConversationEntity?;
-                      return ChatPage(
-                        conversationId: conversationId,
-                        conversation: conversation,
+                      return BlocProvider(
+                        create: (_) => sl<ChatBloc>(),
+                        child: ChatPage(
+                          conversationId: conversationId,
+                          conversation: conversation,
+                        ),
                       );
                     },
                   ),
@@ -120,13 +133,16 @@ class AppRouter {
                     builder: (context, state) {
                       final providerId =
                           state.uri.queryParameters['providerId'] ?? '';
-                      final extra =
-                          state.extra as Map<String, dynamic>?;
+                      final extra = state.extra as Map<String, dynamic>?;
+                      final availability =
+                          (extra?['availability'] as Map<String, List<String>>?) ??
+                          const <String, List<String>>{};
                       return BookingFormPage(
                         providerId: providerId,
                         providerName: extra?['providerName'] as String?,
                         providerRating:
                             (extra?['providerRating'] as num?)?.toDouble(),
+                        availability: availability,
                       );
                     },
                   ),

@@ -23,8 +23,6 @@ class ApiInterceptor extends Interceptor {
         options.headers['Authorization'] = 'Bearer $token';
       }
     } catch (e, st) {
-      // PlatformException on some Android devices — proceed without token;
-      // the server will 401 if auth is required, triggering the refresh flow.
       AppLogger.error(e, st, 'ApiInterceptor:onRequest');
     }
     handler.next(options);
@@ -39,22 +37,27 @@ class ApiInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    // Don't attempt refresh if the failing request was the refresh call itself.
     if (err.requestOptions.path == ApiEndpoints.refreshToken) {
       await _clearTokens();
       AuthEventBus.emit(AuthBusEvent.forceLogout);
       return handler.next(err);
     }
 
+    // Logout returning 401 means the token was already invalid — just pass
+    // through without emitting another forceLogout (that would cause a loop).
+    if (err.requestOptions.path == ApiEndpoints.logout) {
+      return handler.next(err);
+    }
+
     final refreshToken = await _secureStorage.getRefreshToken();
-    if (refreshToken == null) {
+    final accessToken = await _secureStorage.getAccessToken();
+    if (refreshToken == null || accessToken == null) {
       await _clearTokens();
       AuthEventBus.emit(AuthBusEvent.forceLogout);
       return handler.next(err);
     }
 
     try {
-      // Use a fresh Dio instance to avoid interceptor recursion.
       final refreshDio = Dio(BaseOptions(
         baseUrl: AppConfig.baseUrl,
         headers: {
@@ -65,7 +68,10 @@ class ApiInterceptor extends Interceptor {
 
       final response = await refreshDio.post(
         ApiEndpoints.refreshToken,
-        data: {'refresh_token': refreshToken},
+        data: {
+          'access_token': accessToken,
+          'refresh_token': refreshToken,
+        },
       );
 
       final newAccessToken = response.data['access_token'] as String;

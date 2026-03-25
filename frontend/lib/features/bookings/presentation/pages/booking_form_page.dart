@@ -17,12 +17,15 @@ class BookingFormPage extends StatefulWidget {
   final String providerId;
   final String? providerName;
   final double? providerRating;
+  /// Availability map from the backend: day-of-week → list of time ranges (e.g. "09:00-12:00").
+  final Map<String, List<String>> availability;
 
   const BookingFormPage({
     super.key,
     required this.providerId,
     this.providerName,
     this.providerRating,
+    this.availability = const {},
   });
 
   @override
@@ -33,8 +36,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
   final _pageController = PageController();
   int _currentStep = 0;
 
-  // Step 1
-  int? _selectedDateIndex;
+  // Step 1 — today is pre-selected so slots are visible immediately
+  int _selectedDateIndex = 0;
   int? _selectedTimeIndex;
   Set<String> _bookedSlots = {};
 
@@ -44,7 +47,50 @@ class _BookingFormPageState extends State<BookingFormPage> {
   final _notesController = TextEditingController();
 
   final _dates = List.generate(14, (i) => DateTime.now().add(Duration(days: i)));
-  final _timeSlots = ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+
+  static const _dayNames = [
+    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+  ];
+
+  /// Returns hourly time slots derived from the provider's availability for the
+  /// currently selected date, or an empty list if no date is selected / the
+  /// provider has no availability that day.
+  List<String> get _timeSlots => _expandToHourlySlots(
+        widget.availability[_dayNames[_dates[_selectedDateIndex].weekday - 1]] ?? [],
+      );
+
+  /// Expands time-range strings like "09:00-12:00" into individual hourly slots
+  /// ["09:00", "10:00", "11:00"].
+  static List<String> _expandToHourlySlots(List<String> ranges) {
+    final slots = <String>[];
+    for (final range in ranges) {
+      final parts = range.split('-');
+      if (parts.length != 2) continue;
+      final startHour = int.tryParse(parts[0].trim().split(':')[0]);
+      final endHour = int.tryParse(parts[1].trim().split(':')[0]);
+      if (startHour == null || endHour == null || startHour >= endHour) continue;
+      for (int h = startHour; h < endHour; h++) {
+        slots.add('${h.toString().padLeft(2, '0')}:00');
+      }
+    }
+    return slots;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Fetch booked slots for today so the grid reflects real availability on open.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<BookingBloc>().add(
+              BookedSlotsFetchRequested(
+                providerId: widget.providerId,
+                date: _dates[_selectedDateIndex],
+              ),
+            );
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -81,27 +127,44 @@ class _BookingFormPageState extends State<BookingFormPage> {
   }
 
   void _submit() {
-    if (_selectedDateIndex == null || _selectedTimeIndex == null) {
+    if (_selectedTimeIndex == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select date and time')),
+        const SnackBar(content: Text('Please select a time slot')),
       );
       return;
     }
 
-    final date = _dates[_selectedDateIndex!];
-    final timeParts = _timeSlots[_selectedTimeIndex!].split(':');
+    final date = _dates[_selectedDateIndex];
+    final slots = _timeSlots;
+    final selectedSlot = slots[_selectedTimeIndex!];
+    final timeParts = selectedSlot.split(':');
     final scheduledAt = DateTime(
       date.year, date.month, date.day,
       int.parse(timeParts[0]), int.parse(timeParts[1]),
     );
 
+    final selectedService = _selectedServiceIndex != null
+        ? 'Service ${_selectedServiceIndex! + 1}'
+        : null;
+    final selectedPrice = _selectedServiceIndex != null
+        ? (_selectedServiceIndex! + 1) * 25.0
+        : null;
+    final address = _addressController.text.trim().isEmpty
+        ? null
+        : _addressController.text.trim();
+    final notes = _notesController.text.trim().isEmpty
+        ? null
+        : _notesController.text.trim();
+
     context.read<BookingBloc>().add(
           BookingCreateRequested(
             providerId: widget.providerId,
             scheduledAt: scheduledAt,
-            notes: _notesController.text.trim().isEmpty
-                ? null
-                : _notesController.text.trim(),
+            notes: notes,
+            serviceType: selectedService,
+            address: address,
+            price: selectedPrice,
+            timeSlot: selectedSlot,
           ),
         );
   }
@@ -330,63 +393,76 @@ class _BookingFormPageState extends State<BookingFormPage> {
           Text('Select Time', style: AppTextStyles.headlineSmall),
           const SizedBox(height: AppSpacing.lg),
 
-          // Time grid
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 2.5,
-            ),
-            itemCount: _timeSlots.length,
-            itemBuilder: (_, index) {
-              final isSelected = _selectedTimeIndex == index;
-              final isBooked = _bookedSlots.contains(_timeSlots[index]);
-              return GestureDetector(
-                onTap: isBooked
-                    ? null
-                    : () => setState(() => _selectedTimeIndex = index),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isBooked
-                        ? AppColors.shimmerBase
-                        : isSelected
-                            ? AppColors.amber
-                            : AppColors.white,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                    boxShadow: isBooked ? null : AppShadows.subtle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _timeSlots[index],
-                        style: AppTextStyles.monoSmall.copyWith(
-                          color: isBooked
-                              ? AppColors.textSecondary
-                              : isSelected
-                                  ? AppColors.white
-                                  : AppColors.textPrimary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      if (isBooked)
-                        Text(
-                          'Booked',
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.textSecondary,
-                            fontSize: 10,
-                          ),
-                        ),
-                    ],
+          // Time grid — driven by provider availability for the selected day
+          Builder(builder: (context) {
+            final slots = _timeSlots;
+            if (slots.isEmpty) {
+              return Center(
+                child: Text(
+                  'No availability for this day',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
                   ),
                 ),
               );
-            },
-          ),
+            }
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 2.5,
+              ),
+              itemCount: slots.length,
+              itemBuilder: (_, index) {
+                final isSelected = _selectedTimeIndex == index;
+                final isBooked = _bookedSlots.contains(slots[index]);
+                return GestureDetector(
+                  onTap: isBooked
+                      ? null
+                      : () => setState(() => _selectedTimeIndex = index),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isBooked
+                          ? AppColors.shimmerBase
+                          : isSelected
+                              ? AppColors.amber
+                              : AppColors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                      boxShadow: isBooked ? null : AppShadows.subtle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          slots[index],
+                          style: AppTextStyles.monoSmall.copyWith(
+                            color: isBooked
+                                ? AppColors.textSecondary
+                                : isSelected
+                                    ? AppColors.white
+                                    : AppColors.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (isBooked)
+                          Text(
+                            'Booked',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: AppColors.textSecondary,
+                              fontSize: 10,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          }),
         ],
       ),
     );
@@ -448,9 +524,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   // ── Step 3: Confirm ──
   Widget _buildStep3() {
-    final selectedDate = _selectedDateIndex != null
-        ? _dates[_selectedDateIndex!]
-        : null;
+    final selectedDate = _dates[_selectedDateIndex];
     final selectedTime = _selectedTimeIndex != null
         ? _timeSlots[_selectedTimeIndex!]
         : null;
@@ -516,9 +590,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
             _SummaryRow(
               icon: Icons.calendar_today,
               label: 'Date',
-              value: selectedDate != null
-                  ? '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}'
-                  : 'Not selected',
+              value: '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
             ),
             const SizedBox(height: AppSpacing.lg),
             _SummaryRow(

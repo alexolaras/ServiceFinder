@@ -3,9 +3,7 @@ import 'package:dio/dio.dart';
 import '../error/exceptions.dart';
 import '../utils/logger.dart';
 
-/// Centralized Dio exception handler.
-/// Every remote data source should call this in its catch block.
-/// Return type is [Never] — this function always throws.
+
 Never handleDioException(Object error, [StackTrace? stackTrace]) {
   if (error is DioException) {
     switch (error.type) {
@@ -18,12 +16,10 @@ Never handleDioException(Object error, [StackTrace? stackTrace]) {
         Map<String, List<String>>? validationErrors;
 
         if (data is Map<String, dynamic>) {
-          // Parse RFC 7807 ProblemDetails
           if (data['detail'] is String) {
             message = data['detail'] as String;
           }
 
-          // Parse field-level validation errors
           if (data['errors'] is Map<String, dynamic>) {
             final errorsMap = data['errors'] as Map<String, dynamic>;
             validationErrors = errorsMap.map(

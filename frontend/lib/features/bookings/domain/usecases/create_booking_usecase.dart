@@ -17,6 +17,10 @@ class CreateBookingUseCase
       providerId: params.providerId,
       scheduledAt: params.scheduledAt,
       notes: params.notes,
+      serviceType: params.serviceType,
+      address: params.address,
+      price: params.price,
+      timeSlot: params.timeSlot,
     );
   }
 }
@@ -25,13 +29,21 @@ class CreateBookingParams extends Equatable {
   final String providerId;
   final DateTime scheduledAt;
   final String? notes;
+  final String? serviceType;
+  final String? address;
+  final double? price;
+  final String? timeSlot;
 
   const CreateBookingParams({
     required this.providerId,
     required this.scheduledAt,
     this.notes,
+    this.serviceType,
+    this.address,
+    this.price,
+    this.timeSlot,
   });
 
   @override
-  List<Object?> get props => [providerId, scheduledAt, notes];
+  List<Object?> get props => [providerId, scheduledAt, notes, serviceType, address, price, timeSlot];
 }
