@@ -8,20 +8,21 @@ namespace ServiceFinder.API.Controllers;
 
 [ApiController]
 [Authorize]
+[Route("providers/{providerId}/reviews")]
 public class ReviewsController : ControllerBase
 {
     private readonly IMediator _mediator;
 
     public ReviewsController(IMediator mediator) => _mediator = mediator;
 
-    [HttpGet("providers/{providerId}/reviews")]
+    [HttpGet]
     public async Task<IActionResult> GetByProvider(string providerId, CancellationToken ct)
     {
         var result = await _mediator.Send(new GetProviderReviewsQuery(providerId), ct);
         return Ok(result);
     }
 
-    [HttpPost("providers/{providerId}/reviews")]
+    [HttpPost]
     public async Task<IActionResult> Create(
         string providerId,
         [FromBody] CreateReviewRequest request,

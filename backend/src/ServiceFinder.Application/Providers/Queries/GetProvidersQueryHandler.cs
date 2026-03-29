@@ -62,8 +62,8 @@ public sealed class GetProvidersQueryHandler
             Bio = p.Bio,
             Verified = p.Verified,
             Specialty = p.Specialty,
-            PriceMin = p.PriceMin,
-            PriceMax = p.PriceMax,
+            PriceMin = p.Services.Any() ? (double?)p.Services.Min(s => s.BasePrice) : null,
+            PriceMax = p.Services.Any() ? (double?)p.Services.Max(s => s.BasePrice) : null,
             Services = p.Services.Select(s => new ProviderServiceDto
             {
                 Id = s.Id.ToString(),

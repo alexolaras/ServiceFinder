@@ -43,6 +43,16 @@ public class MessagesController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("conversations/{conversationId}/read")]
+    public async Task<IActionResult> MarkAsRead(
+        string conversationId,
+        CancellationToken ct)
+    {
+        await _mediator.Send(
+            new MarkConversationAsReadCommand(conversationId), ct);
+        return NoContent();
+    }
+
     [HttpPost("conversations/{conversationId}/messages")]
     public async Task<IActionResult> SendMessage(
         string conversationId,

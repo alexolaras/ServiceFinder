@@ -37,9 +37,13 @@ public class ProvidersController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(string id, CancellationToken ct)
+    public async Task<IActionResult> GetById(
+        string id,
+        [FromQuery(Name = "latitude")] double? latitude,
+        [FromQuery(Name = "longitude")] double? longitude,
+        CancellationToken ct)
     {
-        var result = await _mediator.Send(new GetProviderDetailQuery(id), ct);
+        var result = await _mediator.Send(new GetProviderDetailQuery(id, latitude, longitude), ct);
         return Ok(result);
     }
 

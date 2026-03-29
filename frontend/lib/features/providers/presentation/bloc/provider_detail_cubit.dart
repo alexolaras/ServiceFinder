@@ -9,9 +9,19 @@ class ProviderDetailCubit extends Cubit<ProviderDetailState> {
       : _getProviderDetailUseCase = getProviderDetailUseCase,
         super(ProviderDetailInitial());
 
-  Future<void> fetchProvider(String id) async {
+  Future<void> fetchProvider(
+    String id, {
+    double? latitude,
+    double? longitude,
+  }) async {
     emit(ProviderDetailLoading());
-    final result = await _getProviderDetailUseCase(id);
+    final result = await _getProviderDetailUseCase(
+      ProviderDetailParams(
+        id: id,
+        latitude: latitude,
+        longitude: longitude,
+      ),
+    );
     result.fold(
       (failure) => emit(ProviderDetailError(message: failure.message)),
       (provider) => emit(ProviderDetailLoaded(provider: provider)),

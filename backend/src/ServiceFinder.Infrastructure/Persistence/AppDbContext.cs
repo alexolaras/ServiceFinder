@@ -22,6 +22,7 @@ public class AppDbContext : DbContext, IUnitOfWork
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<ConversationReadStatus> ConversationReadStatuses => Set<ConversationReadStatus>();
 
     public AppDbContext(DbContextOptions<AppDbContext> options, System.IServiceProvider serviceProvider)
         : base(options)

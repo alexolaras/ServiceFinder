@@ -21,6 +21,8 @@ abstract class MessageRemoteDataSource {
     required String conversationId,
     required String text,
   });
+
+  Future<void> markAsRead({required String conversationId});
 }
 
 class MessageRemoteDataSourceImpl implements MessageRemoteDataSource {
@@ -95,6 +97,17 @@ class MessageRemoteDataSourceImpl implements MessageRemoteDataSource {
       return MessageModel.fromJson(response.data as Map<String, dynamic>);
     } catch (e, st) {
       return handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> markAsRead({required String conversationId}) async {
+    try {
+      await _apiClient.dio.post(
+        ApiEndpoints.markConversationAsRead(conversationId),
+      );
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 }

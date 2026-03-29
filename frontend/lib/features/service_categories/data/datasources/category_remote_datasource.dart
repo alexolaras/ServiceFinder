@@ -22,7 +22,7 @@ class CategoryRemoteDataSourceImpl implements CategoryRemoteDataSource {
           .map((json) => CategoryModel.fromJson(json as Map<String, dynamic>))
           .toList();
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 }

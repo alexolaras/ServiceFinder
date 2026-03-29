@@ -17,6 +17,8 @@ ConversationModel _$ConversationModelFromJson(Map<String, dynamic> json) =>
       lastMessageTime: DateTime.parse(json['last_message_time'] as String),
       unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
       isOnline: json['is_online'] as bool? ?? false,
+      displayName: json['display_name'] as String? ?? '',
+      displayAvatarUrl: json['display_avatar_url'] as String? ?? '',
     );
 
 Map<String, dynamic> _$ConversationModelToJson(ConversationModel instance) =>
@@ -30,4 +32,6 @@ Map<String, dynamic> _$ConversationModelToJson(ConversationModel instance) =>
       'last_message_time': instance.lastMessageTime.toIso8601String(),
       'unread_count': instance.unreadCount,
       'is_online': instance.isOnline,
+      'display_name': instance.displayName,
+      'display_avatar_url': instance.displayAvatarUrl,
     };

@@ -29,20 +29,18 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  late final ChatBloc _chatBloc;
 
   @override
   void initState() {
     super.initState();
-    context
-        .read<ChatBloc>()
-        .add(ChatStarted(conversationId: widget.conversationId));
+    _chatBloc = context.read<ChatBloc>();
+    _chatBloc.add(ChatStarted(conversationId: widget.conversationId));
   }
 
   @override
   void dispose() {
-    context
-        .read<ChatBloc>()
-        .add(ChatLeft(conversationId: widget.conversationId));
+    _chatBloc.add(ChatLeft(conversationId: widget.conversationId));
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -148,10 +146,12 @@ class _ChatPageState extends State<ChatPage> {
                     itemCount: messages.length,
                     itemBuilder: (context, index) {
                       final msg = messages[index];
+                      final conv = widget.conversation;
                       return _MessageBubble(
                         message: msg,
-                        providerName:
-                            widget.conversation?.providerName ?? '',
+                        providerName: (conv?.displayName.isNotEmpty ?? false)
+                            ? conv!.displayName
+                            : (conv?.providerName ?? ''),
                       ).animate().fadeIn(
                             delay: Duration(milliseconds: index * 30),
                             duration: const Duration(milliseconds: 200),
@@ -209,7 +209,9 @@ class _ChatHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = conversation?.providerName ?? '';
+    final name = (conversation?.displayName.isNotEmpty ?? false)
+        ? conversation!.displayName
+        : (conversation?.providerName ?? '');
     final isOnline = conversation?.isOnline ?? false;
 
     return Container(

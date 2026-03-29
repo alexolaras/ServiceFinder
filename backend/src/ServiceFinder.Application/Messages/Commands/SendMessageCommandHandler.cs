@@ -35,7 +35,7 @@ public sealed class SendMessageCommandHandler : IRequestHandler<SendMessageComma
         var conversation = await _conversationRepo.GetByIdAsync(conversationId, ct)
             ?? throw new NotFoundException("Conversation", request.ConversationId);
 
-        if (conversation.UserId != userId)
+        if (conversation.UserId != userId && conversation.Provider.UserId != userId)
             throw new DomainException("You are not a participant of this conversation.");
 
         var message = Message.Create(conversationId, userId, request.Text);
@@ -50,7 +50,7 @@ public sealed class SendMessageCommandHandler : IRequestHandler<SendMessageComma
             SenderId = message.SenderId.ToString(),
             Text = message.Text,
             Timestamp = message.CreatedAt,
-            IsFromUser = true,
+            IsFromUser = message.SenderId == userId,
         };
     }
 }

@@ -15,8 +15,9 @@ public sealed class MessageSentEventHandler : INotificationHandler<MessageSentEv
     public async Task Handle(MessageSentEvent notification, CancellationToken ct)
     {
         var groupName = $"conversation_{notification.ConversationId}";
+        var senderConnections = ChatHub.GetConnectionIds(notification.SenderId.ToString());
 
-        await _hubContext.Clients.Group(groupName).SendAsync("ReceiveMessage", new
+        await _hubContext.Clients.GroupExcept(groupName, senderConnections).SendAsync("ReceiveMessage", new
         {
             id = notification.MessageId.ToString(),
             conversation_id = notification.ConversationId.ToString(),

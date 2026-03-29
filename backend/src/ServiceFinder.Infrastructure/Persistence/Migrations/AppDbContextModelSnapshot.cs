@@ -124,6 +124,25 @@ namespace ServiceFinder.Infrastructure.Persistence.Migrations
                     b.ToTable("conversations", (string)null);
                 });
 
+            modelBuilder.Entity("ServiceFinder.Domain.Entities.ConversationReadStatus", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.HasKey("ConversationId", "UserId");
+
+                    b.ToTable("conversation_read_statuses", (string)null);
+                });
+
             modelBuilder.Entity("ServiceFinder.Domain.Entities.Message", b =>
                 {
                     b.Property<Guid>("Id")

@@ -92,7 +92,7 @@ public static class DataSeeder
             ProviderService.Create(p4.Id, "Garden Design", 150));
 
         // ── Provider Availability ──
-        var weekdays = new[] { "Mon", "Tue", "Wed", "Thu", "Fri" };
+        var weekdays = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" };
         foreach (var day in weekdays)
         {
             db.ProviderAvailabilities.AddRange(

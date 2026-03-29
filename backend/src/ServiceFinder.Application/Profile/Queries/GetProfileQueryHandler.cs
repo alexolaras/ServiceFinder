@@ -33,7 +33,9 @@ public sealed class GetProfileQueryHandler : IRequestHandler<GetProfileQuery, Pr
             Phone = user.Phone,
             AvatarUrl = user.AvatarUrl,
             Address = user.Address,
+            Location = user.Address,
             TotalBookings = user.Bookings.Count,
+            ProvidersSaved = 0, // TODO: populate when favorites feature is implemented
             ReviewsGiven = user.Reviews.Count,
         };
     }

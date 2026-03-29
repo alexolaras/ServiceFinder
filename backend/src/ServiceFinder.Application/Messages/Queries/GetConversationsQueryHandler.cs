@@ -39,6 +39,8 @@ public sealed class GetConversationsQueryHandler
 
             var unreadCount = await _messageRepo.GetUnreadCountAsync(conv.Id, userId, ct);
 
+            var isProvider = conv.Provider?.UserId == userId;
+
             result.Add(new ConversationDto
             {
                 Id = conv.Id.ToString(),
@@ -50,6 +52,8 @@ public sealed class GetConversationsQueryHandler
                 LastMessageTime = lastMessage?.CreatedAt ?? conv.CreatedAt,
                 UnreadCount = unreadCount,
                 IsOnline = false, // Updated via SignalR presence tracking
+                DisplayName = isProvider ? (conv.User?.Name ?? "") : (conv.Provider?.Name ?? ""),
+                DisplayAvatarUrl = isProvider ? (conv.User?.AvatarUrl ?? "") : (conv.Provider?.AvatarUrl ?? ""),
             });
         }
 

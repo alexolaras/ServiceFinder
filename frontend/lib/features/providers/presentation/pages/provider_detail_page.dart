@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/utils/helpers/location_helper.dart';
 import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
@@ -17,6 +18,9 @@ import '../../../../core/widgets/sf_stat_column.dart';
 import '../../../../core/widgets/sf_sticky_bottom_bar.dart';
 import '../../domain/entities/provider_entity.dart';
 import '../../domain/entities/review_entity.dart';
+import '../../../messages/presentation/bloc/conversations_bloc.dart';
+import '../../../messages/presentation/bloc/conversations_event.dart';
+import '../../../messages/presentation/bloc/conversations_state.dart';
 import '../../../reviews/presentation/bloc/create_review_cubit.dart';
 import '../../../reviews/presentation/widgets/review_form_sheet.dart';
 import '../bloc/provider_detail_cubit.dart';
@@ -35,7 +39,25 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
   @override
   void initState() {
     super.initState();
-    context.read<ProviderDetailCubit>().fetchProvider(widget.providerId);
+    _loadProvider();
+  }
+
+  Future<void> _loadProvider() async {
+    double? lat;
+    double? lng;
+    try {
+      final position = await LocationHelper.getCurrentPosition();
+      lat = position.latitude;
+      lng = position.longitude;
+    } catch (_) {
+      // Location unavailable — fetch without distance
+    }
+    if (!mounted) return;
+    context.read<ProviderDetailCubit>().fetchProvider(
+          widget.providerId,
+          latitude: lat,
+          longitude: lng,
+        );
   }
 
   @override
@@ -69,9 +91,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                     SfGradientButton(
                       text: 'Retry',
                       fullWidth: false,
-                      onPressed: () => context
-                          .read<ProviderDetailCubit>()
-                          .fetchProvider(widget.providerId),
+                      onPressed: () => _loadProvider(),
                     ),
                   ],
                 ),
@@ -598,46 +618,108 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SfStickyBottomBar(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Starting from', style: AppTextStyles.labelSmall),
-                const SizedBox(height: 2),
-                Text(
-                  provider.priceMin != null
-                      ? '\$${provider.priceMin!.toStringAsFixed(0)}'
-                      : provider.priceRangeDisplay,
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.amber,
+    return BlocProvider(
+      create: (_) => sl<ConversationsBloc>(),
+      child: _BottomBarContent(provider: provider),
+    );
+  }
+}
+
+class _BottomBarContent extends StatelessWidget {
+  final ProviderEntity provider;
+  const _BottomBarContent({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<ConversationsBloc, ConversationsState>(
+      listener: (context, state) {
+        if (state is ConversationCreated) {
+          context.push('/messages/${state.conversation.id}',
+              extra: state.conversation);
+        } else if (state is ConversationsError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.message)),
+          );
+        }
+      },
+      child: SfStickyBottomBar(
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Starting from', style: AppTextStyles.labelSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    provider.priceMin != null
+                        ? '\$${provider.priceMin!.toStringAsFixed(0)}'
+                        : provider.priceRangeDisplay,
+                    style: GoogleFonts.jetBrainsMono(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.amber,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: SfGradientButton(
-              text: 'Book',
-              icon: Icons.calendar_today_rounded,
-              onPressed: () => context.goNamed(
-                RouteNames.bookingForm,
-                queryParameters: {'providerId': provider.id},
-                extra: {
-                  'providerName': provider.name,
-                  'providerRating': provider.rating,
-                  'availability': provider.availability,
-                },
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.md),
+            BlocBuilder<ConversationsBloc, ConversationsState>(
+              builder: (context, state) {
+                final isLoading = state is ConversationsLoading;
+                return Material(
+                  color: AppColors.navy,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: isLoading
+                        ? null
+                        : () => context.read<ConversationsBloc>().add(
+                              ConversationCreateRequested(
+                                  providerId: provider.id),
+                            ),
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: isLoading
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: CircularProgressIndicator(
+                                color: AppColors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              color: AppColors.white,
+                              size: 22,
+                            ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: SfGradientButton(
+                text: 'Book',
+                icon: Icons.calendar_today_rounded,
+                onPressed: () => context.goNamed(
+                  RouteNames.bookingForm,
+                  queryParameters: {'providerId': provider.id},
+                  extra: {
+                    'providerName': provider.name,
+                    'providerRating': provider.rating,
+                    'availability': provider.availability,
+                    'services': provider.services,
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

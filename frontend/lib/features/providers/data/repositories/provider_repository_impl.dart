@@ -54,7 +54,11 @@ class ProviderRepositoryImpl implements ProviderRepository {
   }
 
   @override
-  Future<Either<Failure, ProviderEntity>> getProviderDetail(String id) async {
+  Future<Either<Failure, ProviderEntity>> getProviderDetail(
+    String id, {
+    double? latitude,
+    double? longitude,
+  }) async {
     if (!await _networkInfo.isConnected) {
       try {
         final cached = await _localDataSource.getCachedProviderDetail(id);
@@ -64,7 +68,11 @@ class ProviderRepositoryImpl implements ProviderRepository {
       }
     }
     try {
-      final provider = await _remoteDataSource.getProviderDetail(id);
+      final provider = await _remoteDataSource.getProviderDetail(
+        id,
+        latitude: latitude,
+        longitude: longitude,
+      );
       await _localDataSource.cacheProviderDetail(provider);
       return Right(provider);
     } on ServerException catch (e) {

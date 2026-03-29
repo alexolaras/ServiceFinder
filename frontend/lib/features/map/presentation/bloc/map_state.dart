@@ -26,6 +26,16 @@ class MapLoaded extends MapState {
     required this.providers,
   });
 
+  MapLoaded copyWith({
+    LocationEntity? userLocation,
+    List<ProviderEntity>? providers,
+  }) {
+    return MapLoaded(
+      userLocation: userLocation ?? this.userLocation,
+      providers: providers ?? this.providers,
+    );
+  }
+
   @override
   List<Object?> get props => [userLocation, providers];
 }

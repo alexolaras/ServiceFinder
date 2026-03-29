@@ -61,9 +61,22 @@ public class ChatHub : Hub
 
     public static bool IsUserOnline(string userId) => _userConnections.ContainsKey(userId);
 
+    public static IReadOnlyList<string> GetConnectionIds(string userId)
+    {
+        if (_userConnections.TryGetValue(userId, out var connections))
+            return connections.ToList();
+        return [];
+    }
+
     private string? GetUserId()
     {
-        return Context.User?.FindFirstValue(ClaimTypes.NameIdentifier)
+        var raw = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? Context.User?.FindFirstValue(JwtRegisteredClaimNames.Sub);
+
+        // Normalize to standard Guid format so lookups from MessageSentEventHandler
+        // (which uses Guid.ToString()) always match the stored key.
+        return raw is not null && Guid.TryParse(raw, out var guid)
+            ? guid.ToString()
+            : raw;
     }
 }

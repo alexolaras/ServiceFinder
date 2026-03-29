@@ -10,6 +10,8 @@ class ConversationEntity extends Equatable {
   final DateTime lastMessageTime;
   final int unreadCount;
   final bool isOnline;
+  final String displayName;
+  final String displayAvatarUrl;
 
   const ConversationEntity({
     required this.id,
@@ -21,6 +23,8 @@ class ConversationEntity extends Equatable {
     required this.lastMessageTime,
     this.unreadCount = 0,
     this.isOnline = false,
+    this.displayName = '',
+    this.displayAvatarUrl = '',
   });
 
   @override
@@ -34,5 +38,7 @@ class ConversationEntity extends Equatable {
         lastMessageTime,
         unreadCount,
         isOnline,
+        displayName,
+        displayAvatarUrl,
       ];
 }

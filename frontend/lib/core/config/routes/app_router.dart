@@ -13,6 +13,7 @@ import '../../../features/bookings/presentation/pages/booking_list_page.dart';
 import '../../../features/map/presentation/pages/map_page.dart';
 import '../../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../../features/profile/presentation/pages/user_profile_page.dart';
+import '../../../features/providers/domain/entities/service_entity.dart';
 import '../../../features/providers/presentation/pages/provider_detail_page.dart';
 import '../../../features/messages/domain/entities/conversation_entity.dart';
 import '../../../features/messages/presentation/pages/chat_page.dart';
@@ -137,12 +138,17 @@ class AppRouter {
                       final availability =
                           (extra?['availability'] as Map<String, List<String>>?) ??
                           const <String, List<String>>{};
+                      final services =
+                          (extra?['services'] as List<ServiceEntity>?) ??
+                          const <ServiceEntity>[];
                       return BookingFormPage(
+                        key: ValueKey(providerId),
                         providerId: providerId,
                         providerName: extra?['providerName'] as String?,
                         providerRating:
                             (extra?['providerRating'] as num?)?.toDouble(),
                         availability: availability,
+                        services: services,
                       );
                     },
                   ),

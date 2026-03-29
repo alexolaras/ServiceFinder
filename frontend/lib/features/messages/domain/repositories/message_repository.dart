@@ -20,4 +20,6 @@ abstract class MessageRepository {
     required String conversationId,
     required String text,
   });
+
+  Future<Either<Failure, void>> markAsRead({required String conversationId});
 }

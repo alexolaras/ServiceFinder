@@ -122,4 +122,28 @@ class MessageRepositoryImpl implements MessageRepository {
       return const Left(UnexpectedFailure());
     }
   }
+
+  @override
+  Future<Either<Failure, void>> markAsRead({
+    required String conversationId,
+  }) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      await _remoteDataSource.markAsRead(conversationId: conversationId);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'MessageRepository:markAsRead');
+      return const Left(UnexpectedFailure());
+    }
+  }
 }

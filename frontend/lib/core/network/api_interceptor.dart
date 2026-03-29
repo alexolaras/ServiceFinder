@@ -33,6 +33,15 @@ class ApiInterceptor extends Interceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
+    // If the server says the authenticated user no longer exists (e.g. DB
+    // was recreated), treat it the same as an expired token — force logout.
+    if (err.response?.statusCode == 404 &&
+        err.requestOptions.path == ApiEndpoints.profile) {
+      await _clearTokens();
+      AuthEventBus.emit(AuthBusEvent.forceLogout);
+      return handler.next(err);
+    }
+
     if (err.response?.statusCode != 401) {
       return handler.next(err);
     }

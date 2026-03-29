@@ -27,6 +27,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   GoogleMapController? _mapController;
   ProviderEntity? _selectedProvider;
   late AnimationController _pulseController;
+  late final MapBloc _mapBloc;
 
   @override
   void initState() {
@@ -35,11 +36,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     )..repeat();
-    context.read<MapBloc>().add(const MapLoadRequested());
+    _mapBloc = context.read<MapBloc>();
+    _mapBloc.add(const MapLoadRequested());
+    _mapBloc.add(const MapLocationHubConnected());
   }
 
   @override
   void dispose() {
+    _mapBloc.add(const MapLocationHubDisconnected());
     _pulseController.dispose();
     _mapController?.dispose();
     super.dispose();
@@ -211,8 +215,38 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.offWhite,
-      body: BlocBuilder<MapBloc, MapState>(
-        builder: (context, state) {
+      body: BlocListener<MapBloc, MapState>(
+        listenWhen: (previous, current) {
+          // Animate camera when the selected provider's location changes.
+          if (_selectedProvider == null) return false;
+          if (previous is! MapLoaded || current is! MapLoaded) return false;
+          final prev = previous.providers
+              .where((p) => p.id == _selectedProvider!.id)
+              .firstOrNull;
+          final curr = current.providers
+              .where((p) => p.id == _selectedProvider!.id)
+              .firstOrNull;
+          if (prev == null || curr == null) return false;
+          return prev.latitude != curr.latitude ||
+              prev.longitude != curr.longitude;
+        },
+        listener: (context, state) {
+          if (state is MapLoaded && _selectedProvider != null) {
+            final updated = state.providers
+                .where((p) => p.id == _selectedProvider!.id)
+                .firstOrNull;
+            if (updated != null) {
+              setState(() => _selectedProvider = updated);
+              _mapController?.animateCamera(
+                CameraUpdate.newLatLng(
+                  LatLng(updated.latitude, updated.longitude),
+                ),
+              );
+            }
+          }
+        },
+        child: BlocBuilder<MapBloc, MapState>(
+          builder: (context, state) {
           if (state is MapLoading) {
             return const Center(
               child: CircularProgressIndicator(color: AppColors.amber),
@@ -336,6 +370,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
           }
           return const SizedBox.shrink();
         },
+        ),
       ),
     );
   }

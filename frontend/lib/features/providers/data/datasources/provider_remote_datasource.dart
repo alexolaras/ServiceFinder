@@ -7,12 +7,20 @@ import '../../domain/entities/provider_filter_entity.dart';
 
 abstract class ProviderRemoteDataSource {
   Future<List<ProviderModel>> getProviders(ProviderFilterEntity filter);
-  Future<ProviderModel> getProviderDetail(String id);
+  Future<ProviderModel> getProviderDetail(
+    String id, {
+    double? latitude,
+    double? longitude,
+  });
   Future<List<ProviderModel>> getNearbyProviders({
     required double latitude,
     required double longitude,
     required double radiusKm,
     String? categoryId,
+  });
+  Future<void> updateProviderLocation({
+    required double latitude,
+    required double longitude,
   });
 }
 
@@ -38,18 +46,27 @@ class ProviderRemoteDataSourceImpl implements ProviderRemoteDataSource {
           .map((json) => ProviderModel.fromJson(json as Map<String, dynamic>))
           .toList();
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 
   @override
-  Future<ProviderModel> getProviderDetail(String id) async {
+  Future<ProviderModel> getProviderDetail(
+    String id, {
+    double? latitude,
+    double? longitude,
+  }) async {
     try {
-      final response =
-          await _apiClient.dio.get(ApiEndpoints.providerById(id));
+      final response = await _apiClient.dio.get(
+        ApiEndpoints.providerById(id),
+        queryParameters: {
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
+        },
+      );
       return ProviderModel.fromJson(response.data as Map<String, dynamic>);
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 
@@ -67,13 +84,31 @@ class ProviderRemoteDataSourceImpl implements ProviderRemoteDataSource {
           'latitude': latitude,
           'longitude': longitude,
           'radius_km': radiusKm,
-          'category_id': ?categoryId,
+          if (categoryId != null) 'category_id': categoryId,
         },
       );
       final List<dynamic> data = response.data as List<dynamic>;
       return data
           .map((json) => ProviderModel.fromJson(json as Map<String, dynamic>))
           .toList();
+    } catch (e, st) {
+      return handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> updateProviderLocation({
+    required double latitude,
+    required double longitude,
+  }) async {
+    try {
+      await _apiClient.dio.patch(
+        ApiEndpoints.updateProviderLocation,
+        data: {
+          'latitude': latitude,
+          'longitude': longitude,
+        },
+      );
     } catch (e, st) {
       handleDioException(e, st);
     }

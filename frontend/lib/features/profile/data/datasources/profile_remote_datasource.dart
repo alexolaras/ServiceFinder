@@ -38,9 +38,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       final response = await _apiClient.dio.patch(
         ApiEndpoints.updateProfile,
         data: {
-          'name': ?name,
-          'phone': ?phone,
-          'address': ?address,
+          if (name != null) 'name': name,
+          if (phone != null) 'phone': phone,
+          if (address != null) 'address': address,
         },
       );
       return ProfileModel.fromJson(response.data as Map<String, dynamic>);

@@ -12,17 +12,20 @@ public sealed class CreateConversationCommandHandler
 {
     private readonly IConversationRepository _conversationRepo;
     private readonly IProviderRepository _providerRepo;
+    private readonly IMessageRepository _messageRepo;
     private readonly ICurrentUserService _currentUser;
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateConversationCommandHandler(
         IConversationRepository conversationRepo,
         IProviderRepository providerRepo,
+        IMessageRepository messageRepo,
         ICurrentUserService currentUser,
         IUnitOfWork unitOfWork)
     {
         _conversationRepo = conversationRepo;
         _providerRepo = providerRepo;
+        _messageRepo = messageRepo;
         _currentUser = currentUser;
         _unitOfWork = unitOfWork;
     }
@@ -40,6 +43,12 @@ public sealed class CreateConversationCommandHandler
         var existing = await _conversationRepo.GetByParticipantsAsync(userId, providerId, ct);
         if (existing is not null)
         {
+            var lastMessage = existing.Messages
+                .OrderByDescending(m => m.CreatedAt)
+                .FirstOrDefault();
+
+            var unreadCount = await _messageRepo.GetUnreadCountAsync(existing.Id, userId, ct);
+
             return new ConversationDto
             {
                 Id = existing.Id.ToString(),
@@ -47,9 +56,9 @@ public sealed class CreateConversationCommandHandler
                 ProviderName = provider.Name,
                 ProviderSpecialty = provider.Specialty ?? "",
                 ProviderAvatarUrl = provider.AvatarUrl ?? "",
-                LastMessage = "",
-                LastMessageTime = existing.CreatedAt,
-                UnreadCount = 0,
+                LastMessage = lastMessage?.Text ?? "",
+                LastMessageTime = lastMessage?.CreatedAt ?? existing.CreatedAt,
+                UnreadCount = unreadCount,
                 IsOnline = false,
             };
         }

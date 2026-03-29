@@ -9,9 +9,12 @@ import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_sticky_bottom_bar.dart';
 import '../../../../core/widgets/sf_text_field.dart';
+import '../../../providers/domain/entities/service_entity.dart';
 import '../bloc/booking_bloc.dart';
 import '../bloc/booking_event.dart';
 import '../bloc/booking_state.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../../../profile/presentation/bloc/profile_event.dart';
 
 class BookingFormPage extends StatefulWidget {
   final String providerId;
@@ -19,6 +22,8 @@ class BookingFormPage extends StatefulWidget {
   final double? providerRating;
   /// Availability map from the backend: day-of-week → list of time ranges (e.g. "09:00-12:00").
   final Map<String, List<String>> availability;
+  /// Services offered by this provider.
+  final List<ServiceEntity> services;
 
   const BookingFormPage({
     super.key,
@@ -26,6 +31,7 @@ class BookingFormPage extends StatefulWidget {
     this.providerName,
     this.providerRating,
     this.availability = const {},
+    this.services = const [],
   });
 
   @override
@@ -36,12 +42,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
   final _pageController = PageController();
   int _currentStep = 0;
 
-  // Step 1 — today is pre-selected so slots are visible immediately
   int _selectedDateIndex = 0;
   int? _selectedTimeIndex;
   Set<String> _bookedSlots = {};
 
-  // Step 2
   int? _selectedServiceIndex;
   final _addressController = TextEditingController();
   final _notesController = TextEditingController();
@@ -49,18 +53,15 @@ class _BookingFormPageState extends State<BookingFormPage> {
   final _dates = List.generate(14, (i) => DateTime.now().add(Duration(days: i)));
 
   static const _dayNames = [
-    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
   ];
 
-  /// Returns hourly time slots derived from the provider's availability for the
-  /// currently selected date, or an empty list if no date is selected / the
-  /// provider has no availability that day.
+
   List<String> get _timeSlots => _expandToHourlySlots(
         widget.availability[_dayNames[_dates[_selectedDateIndex].weekday - 1]] ?? [],
       );
 
-  /// Expands time-range strings like "09:00-12:00" into individual hourly slots
-  /// ["09:00", "10:00", "11:00"].
+
   static List<String> _expandToHourlySlots(List<String> ranges) {
     final slots = <String>[];
     for (final range in ranges) {
@@ -79,7 +80,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
   @override
   void initState() {
     super.initState();
-    // Fetch booked slots for today so the grid reflects real availability on open.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<BookingBloc>().add(
@@ -144,10 +144,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
     );
 
     final selectedService = _selectedServiceIndex != null
-        ? 'Service ${_selectedServiceIndex! + 1}'
+        ? widget.services[_selectedServiceIndex!].name
         : null;
     final selectedPrice = _selectedServiceIndex != null
-        ? (_selectedServiceIndex! + 1) * 25.0
+        ? widget.services[_selectedServiceIndex!].basePrice
         : null;
     final address = _addressController.text.trim().isEmpty
         ? null
@@ -195,6 +195,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
             setState(() => _bookedSlots = state.bookedSlots.toSet());
           } else if (state is BookingCreated) {
             context.read<BookingBloc>().add(const BookingsFetchRequested());
+            context.read<ProfileBloc>().add(const ProfileFetchRequested());
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Booking confirmed!')),
             );
@@ -323,7 +324,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   // ── Step 1: Date & Time ──
   Widget _buildStep1() {
-    final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -477,27 +478,39 @@ class _BookingFormPageState extends State<BookingFormPage> {
         children: [
           Text('Select Service', style: AppTextStyles.headlineSmall),
           const SizedBox(height: AppSpacing.lg),
-          for (int i = 0; i < 3; i++) ...[
-            GestureDetector(
-              onTap: () => setState(() => _selectedServiceIndex = i),
-              child: SfCard(
-                border: _selectedServiceIndex == i
-                    ? Border.all(color: AppColors.amber, width: 2)
-                    : null,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Service ${i + 1}', style: AppTextStyles.titleSmall),
-                    Text(
-                      '\$${(i + 1) * 25}',
-                      style: AppTextStyles.monoMedium,
-                    ),
-                  ],
+          if (widget.services.isEmpty)
+            Text(
+              'No services available',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            )
+          else
+            for (int i = 0; i < widget.services.length; i++) ...[
+              GestureDetector(
+                onTap: () => setState(() => _selectedServiceIndex = i),
+                child: SfCard(
+                  border: _selectedServiceIndex == i
+                      ? Border.all(color: AppColors.amber, width: 2)
+                      : null,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(widget.services[i].name,
+                            style: AppTextStyles.titleSmall),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Text(
+                        '\$${widget.services[i].basePrice.toStringAsFixed(2)}',
+                        style: AppTextStyles.monoMedium,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
+              const SizedBox(height: AppSpacing.md),
+            ],
 
           const SizedBox(height: AppSpacing.lg),
           Text('Address', style: AppTextStyles.headlineSmall),
@@ -604,7 +617,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
               icon: Icons.build_rounded,
               label: 'Service',
               value: _selectedServiceIndex != null
-                  ? 'Service ${_selectedServiceIndex! + 1}'
+                  ? widget.services[_selectedServiceIndex!].name
                   : 'Not selected',
             ),
             if (_addressController.text.isNotEmpty) ...[
@@ -633,7 +646,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 Text('Estimated Price', style: AppTextStyles.titleMedium),
                 Text(
                   _selectedServiceIndex != null
-                      ? '\$${(_selectedServiceIndex! + 1) * 25}'
+                      ? '\$${widget.services[_selectedServiceIndex!].basePrice.toStringAsFixed(2)}'
                       : '--',
                   style: AppTextStyles.monoLarge,
                 ),

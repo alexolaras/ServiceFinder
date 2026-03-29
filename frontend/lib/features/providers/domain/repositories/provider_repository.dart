@@ -9,7 +9,11 @@ abstract class ProviderRepository {
     ProviderFilterEntity filter,
   );
 
-  Future<Either<Failure, ProviderEntity>> getProviderDetail(String id);
+  Future<Either<Failure, ProviderEntity>> getProviderDetail(
+    String id, {
+    double? latitude,
+    double? longitude,
+  });
 
   Future<Either<Failure, List<ProviderEntity>>> getNearbyProviders({
     required double latitude,

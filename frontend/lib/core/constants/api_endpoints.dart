@@ -11,6 +11,7 @@ class ApiEndpoints {
   static const String providers = '/providers';
   static String providerById(String id) => '/providers/$id';
   static const String nearbyProviders = '/providers/nearby';
+  static const String updateProviderLocation = '/providers/location';
 
   static const String bookings = '/bookings';
   static String bookingById(String id) => '/bookings/$id';
@@ -27,4 +28,6 @@ class ApiEndpoints {
   static const String conversations = '/messages/conversations';
   static String conversationMessages(String conversationId) =>
       '/messages/conversations/$conversationId/messages';
+  static String markConversationAsRead(String conversationId) =>
+      '/messages/conversations/$conversationId/read';
 }

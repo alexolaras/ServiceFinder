@@ -238,6 +238,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
                               'providerName': provider.name,
                               'providerRating': provider.rating,
                               'availability': provider.availability,
+                              'services': provider.services,
                             },
                           ),
                         )

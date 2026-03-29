@@ -42,7 +42,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             TokenModel.fromJson(response.data['tokens'] as Map<String, dynamic>),
       );
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 
@@ -64,7 +64,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             TokenModel.fromJson(response.data['tokens'] as Map<String, dynamic>),
       );
     } catch (e, st) {
-      handleDioException(e, st);
+      return handleDioException(e, st);
     }
   }
 

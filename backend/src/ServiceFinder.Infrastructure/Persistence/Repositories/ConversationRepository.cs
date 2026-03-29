@@ -18,15 +18,17 @@ public class ConversationRepository : IConversationRepository
 
     public async Task<List<Conversation>> GetByUserIdAsync(Guid userId, CancellationToken ct = default)
         => await _db.Conversations
+            .Include(c => c.User)
             .Include(c => c.Provider)
             .Include(c => c.Messages)
-            .Where(c => c.UserId == userId)
+            .Where(c => c.UserId == userId || c.Provider.UserId == userId)
             .ToListAsync(ct);
 
     public async Task<Conversation?> GetByParticipantsAsync(
         Guid userId, Guid providerId, CancellationToken ct = default)
         => await _db.Conversations
             .Include(c => c.Provider)
+            .Include(c => c.Messages)
             .FirstOrDefaultAsync(c => c.UserId == userId && c.ProviderId == providerId, ct);
 
     public async Task AddAsync(Conversation conversation, CancellationToken ct = default)

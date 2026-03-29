@@ -120,8 +120,12 @@ class _MessagesPageState extends State<MessagesPage> {
                       final conv = conversations[index];
                       return _ConversationCard(
                         conversation: conv,
-                        onTap: () =>
-                            context.push('/messages/${conv.id}', extra: conv),
+                        onTap: () async {
+                          await context.push('/messages/${conv.id}', extra: conv);
+                          if (context.mounted) {
+                            context.read<ConversationsBloc>().add(const ConversationsFetchRequested());
+                          }
+                        },
                       ).animate().fadeIn(
                             delay: Duration(milliseconds: index * 60),
                             duration: const Duration(milliseconds: 300),
@@ -181,7 +185,9 @@ class _ConversationCard extends StatelessWidget {
             Stack(
               children: [
                 _ProviderAvatar(
-                  name: conversation.providerName,
+                  name: conversation.displayName.isNotEmpty
+                      ? conversation.displayName
+                      : conversation.providerName,
                   size: 52,
                 ),
                 if (conversation.isOnline)
@@ -212,7 +218,9 @@ class _ConversationCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          conversation.providerName,
+                          conversation.displayName.isNotEmpty
+                              ? conversation.displayName
+                              : conversation.providerName,
                           style: AppTextStyles.titleSmall.copyWith(
                             fontWeight: hasUnread
                                 ? FontWeight.w700

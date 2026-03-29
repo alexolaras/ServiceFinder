@@ -30,4 +30,10 @@ public sealed class ConversationDto
 
     [JsonPropertyName("is_online")]
     public bool IsOnline { get; init; }
+
+    [JsonPropertyName("display_name")]
+    public string DisplayName { get; init; } = string.Empty;
+
+    [JsonPropertyName("display_avatar_url")]
+    public string DisplayAvatarUrl { get; init; } = string.Empty;
 }

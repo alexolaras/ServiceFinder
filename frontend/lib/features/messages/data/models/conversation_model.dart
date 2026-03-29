@@ -15,6 +15,8 @@ class ConversationModel extends ConversationEntity {
     @JsonKey(name: 'last_message_time') required super.lastMessageTime,
     @JsonKey(name: 'unread_count') super.unreadCount,
     @JsonKey(name: 'is_online') super.isOnline,
+    @JsonKey(name: 'display_name') super.displayName,
+    @JsonKey(name: 'display_avatar_url') super.displayAvatarUrl,
   });
 
   factory ConversationModel.fromJson(Map<String, dynamic> json) =>

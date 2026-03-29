@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/datasources/chat_signalr_service.dart';
+import '../../domain/entities/message_entity.dart';
 import '../../domain/usecases/get_messages_usecase.dart';
+import '../../domain/usecases/mark_as_read_usecase.dart';
 import '../../domain/usecases/send_message_usecase.dart';
 import 'chat_event.dart';
 import 'chat_state.dart';
@@ -9,6 +11,7 @@ import 'chat_state.dart';
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final GetMessagesUseCase _getMessagesUseCase;
   final SendMessageUseCase _sendMessageUseCase;
+  final MarkAsReadUseCase _markAsReadUseCase;
   final ChatSignalRService _signalRService;
 
   StreamSubscription? _messageSubscription;
@@ -18,9 +21,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ChatBloc({
     required GetMessagesUseCase getMessagesUseCase,
     required SendMessageUseCase sendMessageUseCase,
+    required MarkAsReadUseCase markAsReadUseCase,
     required ChatSignalRService signalRService,
   })  : _getMessagesUseCase = getMessagesUseCase,
         _sendMessageUseCase = sendMessageUseCase,
+        _markAsReadUseCase = markAsReadUseCase,
         _signalRService = signalRService,
         super(const ChatInitial()) {
     on<ChatStarted>(_onStarted);
@@ -62,6 +67,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         hasReachedEnd: messages.length < _pageSize,
       )),
     );
+
+    // Mark conversation as read (fire-and-forget)
+    _markAsReadUseCase(MarkAsReadParams(conversationId: event.conversationId));
   }
 
   Future<void> _onSendMessage(
@@ -83,9 +91,20 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       (message) {
         if (state is ChatLoaded) {
           final current = state as ChatLoaded;
-          emit(current.copyWith(
-            messages: [...current.messages, message],
-          ));
+          // Replace any existing message with the same ID (e.g. from a
+          // SignalR echo that arrived before the API response) so the
+          // authoritative is_from_user value from the API wins.
+          final existingIndex =
+              current.messages.indexWhere((m) => m.id == message.id);
+          if (existingIndex >= 0) {
+            final updated = List<MessageEntity>.from(current.messages);
+            updated[existingIndex] = message;
+            emit(current.copyWith(messages: updated));
+          } else {
+            emit(current.copyWith(
+              messages: [...current.messages, message],
+            ));
+          }
         }
       },
     );

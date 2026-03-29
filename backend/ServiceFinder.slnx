@@ -4,7 +4,6 @@
   </Folder>
   <Folder Name="/src/">
     <File Path="src/.gitignore" />
-    <File Path="src/BACKEND_IMPLEMENTATION_GUIDE.md" />
     <Project Path="src/ServiceFinder.API/ServiceFinder.API.csproj" />
     <Project Path="src/ServiceFinder.Application/ServiceFinder.Application.csproj" />
     <Project Path="src/ServiceFinder.Domain/ServiceFinder.Domain.csproj" />

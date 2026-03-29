@@ -39,10 +39,13 @@ import '../../features/providers/presentation/bloc/provider_detail_cubit.dart';
 
 // Feature imports – Map
 import '../../features/map/data/datasources/location_datasource.dart';
+import '../../features/map/data/datasources/location_signalr_service.dart';
 import '../../features/map/data/repositories/location_repository_impl.dart';
 import '../../features/map/domain/repositories/location_repository.dart';
 import '../../features/map/domain/usecases/get_current_location_usecase.dart';
 import '../../features/map/domain/usecases/get_providers_on_map_usecase.dart';
+import '../../features/map/domain/usecases/send_provider_location_usecase.dart';
+import '../../features/map/domain/usecases/subscribe_provider_locations_usecase.dart';
 import '../../features/map/presentation/bloc/map_bloc.dart';
 
 // Feature imports – Bookings
@@ -79,6 +82,7 @@ import '../../features/messages/domain/usecases/get_conversations_usecase.dart';
 import '../../features/messages/domain/usecases/get_messages_usecase.dart';
 import '../../features/messages/domain/usecases/send_message_usecase.dart';
 import '../../features/messages/domain/usecases/create_conversation_usecase.dart';
+import '../../features/messages/domain/usecases/mark_as_read_usecase.dart';
 import '../../features/messages/presentation/bloc/conversations_bloc.dart';
 import '../../features/messages/presentation/bloc/chat_bloc.dart';
 
@@ -160,14 +164,26 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<LocationDataSource>(
     () => LocationDataSourceImpl(),
   );
+  sl.registerLazySingleton(
+    () => LocationSignalRService(secureStorage: sl()),
+  );
   sl.registerLazySingleton<LocationRepository>(
-    () => LocationRepositoryImpl(locationDataSource: sl()),
+    () => LocationRepositoryImpl(
+      locationDataSource: sl(),
+      providerRemoteDataSource: sl(),
+      locationSignalRService: sl(),
+    ),
   );
   sl.registerLazySingleton(() => GetCurrentLocationUseCase(sl()));
   sl.registerLazySingleton(() => GetProvidersOnMapUseCase(providerRepository: sl()));
+  sl.registerLazySingleton(() => SendProviderLocationUseCase(sl()));
+  sl.registerLazySingleton(() => SubscribeProviderLocationsUseCase(sl()));
   sl.registerFactory(() => MapBloc(
         getCurrentLocationUseCase: sl(),
         getProvidersOnMapUseCase: sl(),
+        sendProviderLocationUseCase: sl(),
+        subscribeProviderLocationsUseCase: sl(),
+        locationRepository: sl(),
       ));
 
   sl.registerLazySingleton<BookingRemoteDataSource>(
@@ -236,6 +252,7 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => GetMessagesUseCase(sl()));
   sl.registerLazySingleton(() => SendMessageUseCase(sl()));
   sl.registerLazySingleton(() => CreateConversationUseCase(sl()));
+  sl.registerLazySingleton(() => MarkAsReadUseCase(sl()));
   sl.registerFactory(() => ConversationsBloc(
         getConversationsUseCase: sl(),
         createConversationUseCase: sl(),
@@ -244,5 +261,6 @@ Future<void> initDependencies() async {
         getMessagesUseCase: sl(),
         sendMessageUseCase: sl(),
         signalRService: sl(),
+        markAsReadUseCase: sl(),
       ));
 }

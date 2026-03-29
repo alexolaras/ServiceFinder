@@ -32,8 +32,8 @@ public sealed class GetMessagesQueryHandler
         var conversation = await _conversationRepo.GetByIdAsync(conversationId, ct)
             ?? throw new NotFoundException("Conversation", request.ConversationId);
 
-        // Verify the user is a participant
-        if (conversation.UserId != userId)
+        // Verify the user is a participant (customer or provider)
+        if (conversation.UserId != userId && conversation.Provider.UserId != userId)
             throw new DomainException("You are not a participant of this conversation.");
 
         var messages = await _messageRepo.GetByConversationIdAsync(
