@@ -51,4 +51,10 @@ public class User : BaseEntity
         RefreshToken = null;
         RefreshTokenExpiryTime = null;
     }
+
+    public void SetRole(UserRole role)
+    {
+        Role = role;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

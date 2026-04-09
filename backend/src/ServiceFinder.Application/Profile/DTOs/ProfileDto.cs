@@ -22,6 +22,9 @@ public sealed class ProfileDto
     [JsonPropertyName("address")]
     public string? Address { get; init; }
 
+    [JsonPropertyName("role")]
+    public string Role { get; init; } = string.Empty;
+
     [JsonPropertyName("location")]
     public string? Location { get; init; }
 

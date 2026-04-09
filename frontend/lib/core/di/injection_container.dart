@@ -66,6 +66,16 @@ import '../../features/profile/domain/usecases/get_profile_usecase.dart';
 import '../../features/profile/domain/usecases/update_profile_usecase.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 
+// Feature imports – Provider Registration
+import '../../features/provider_registration/data/datasources/provider_registration_remote_datasource.dart';
+import '../../features/provider_registration/data/repositories/provider_registration_repository_impl.dart';
+import '../../features/provider_registration/domain/repositories/provider_registration_repository.dart';
+import '../../features/provider_registration/domain/usecases/create_provider_usecase.dart';
+import '../../features/provider_registration/domain/usecases/get_my_provider_usecase.dart';
+import '../../features/provider_registration/domain/usecases/update_my_provider_usecase.dart';
+import '../../features/provider_registration/presentation/bloc/provider_registration_cubit.dart';
+import '../../features/provider_registration/presentation/bloc/my_provider_cubit.dart';
+
 // Feature imports – Reviews
 import '../../features/reviews/data/datasources/review_remote_datasource.dart';
 import '../../features/reviews/data/repositories/review_repository_impl.dart';
@@ -221,6 +231,26 @@ Future<void> initDependencies() async {
         getProfileUseCase: sl(),
         updateProfileUseCase: sl(),
       ));
+
+  // ── Provider Registration ──
+  sl.registerLazySingleton<ProviderRegistrationRemoteDataSource>(
+    () => ProviderRegistrationRemoteDataSourceImpl(apiClient: sl()),
+  );
+  sl.registerLazySingleton<ProviderRegistrationRepository>(
+    () => ProviderRegistrationRepositoryImpl(
+      remoteDataSource: sl(),
+      networkInfo: sl(),
+    ),
+  );
+  sl.registerLazySingleton(() => CreateProviderUseCase(sl()));
+  sl.registerLazySingleton(() => GetMyProviderUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateMyProviderUseCase(sl()));
+  sl.registerFactory(() => ProviderRegistrationCubit(
+        createProviderUseCase: sl(),
+        secureStorage: sl(),
+        authLocalDataSource: sl(),
+      ));
+  sl.registerFactory(() => MyProviderCubit(getMyProviderUseCase: sl()));
 
   // ── Reviews ──
   sl.registerLazySingleton<ReviewRemoteDataSource>(

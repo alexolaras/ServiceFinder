@@ -12,6 +12,9 @@ class ApiEndpoints {
   static String providerById(String id) => '/providers/$id';
   static const String nearbyProviders = '/providers/nearby';
   static const String updateProviderLocation = '/providers/location';
+  static const String createProvider = '/providers';
+  static const String myProvider = '/providers/me';
+  static const String updateMyProvider = '/providers/me';
 
   static const String bookings = '/bookings';
   static String bookingById(String id) => '/bookings/$id';

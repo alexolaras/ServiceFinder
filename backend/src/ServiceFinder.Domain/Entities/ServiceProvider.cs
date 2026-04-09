@@ -67,6 +67,21 @@ public class ServiceProvider : BaseEntity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    public void UpdateProfile(
+        string? name = null,
+        string? description = null,
+        string? phone = null,
+        string? bio = null,
+        string? specialty = null)
+    {
+        if (name is not null) Name = name;
+        if (description is not null) Description = description;
+        if (phone is not null) Phone = phone;
+        if (bio is not null) Bio = bio;
+        if (specialty is not null) Specialty = specialty;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public double CalculateAverageRating()
     {
         if (Reviews.Count == 0) return 0;

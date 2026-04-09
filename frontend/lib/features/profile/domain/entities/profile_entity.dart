@@ -8,6 +8,7 @@ class ProfileEntity extends Equatable {
   final String? phone;
   final String? avatarUrl;
   final String? address;
+  final String role;
 
   // Extended fields from Figma design
   final String? location;
@@ -22,11 +23,14 @@ class ProfileEntity extends Equatable {
     this.phone,
     this.avatarUrl,
     this.address,
+    this.role = 'Customer',
     this.location,
     this.totalBookings = 0,
     this.providersSaved = 0,
     this.reviewsGiven = 0,
   });
+
+  bool get isProvider => role == 'Provider';
 
   @override
   List<Object?> get props => [
@@ -36,6 +40,7 @@ class ProfileEntity extends Equatable {
         phone,
         avatarUrl,
         address,
+        role,
         location,
         totalBookings,
         providersSaved,

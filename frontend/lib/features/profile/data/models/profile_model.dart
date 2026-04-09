@@ -12,6 +12,7 @@ class ProfileModel extends ProfileEntity {
     super.phone,
     @JsonKey(name: 'avatar_url') super.avatarUrl,
     super.address,
+    super.role,
     super.location,
     @JsonKey(name: 'total_bookings') super.totalBookings,
     @JsonKey(name: 'providers_saved') super.providersSaved,

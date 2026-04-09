@@ -12,6 +12,7 @@ UserModel _$UserModelFromJson(Map<String, dynamic> json) => UserModel(
   email: json['email'] as String,
   phone: json['phone'] as String?,
   avatarUrl: json['avatar_url'] as String?,
+  role: json['role'] as String? ?? 'Customer',
 );
 
 Map<String, dynamic> _$UserModelToJson(UserModel instance) => <String, dynamic>{
@@ -20,4 +21,5 @@ Map<String, dynamic> _$UserModelToJson(UserModel instance) => <String, dynamic>{
   'email': instance.email,
   'phone': instance.phone,
   'avatar_url': instance.avatarUrl,
+  'role': instance.role,
 };

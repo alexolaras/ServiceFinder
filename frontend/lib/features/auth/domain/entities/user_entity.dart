@@ -6,6 +6,7 @@ class UserEntity extends Equatable {
   final String email;
   final String? phone;
   final String? avatarUrl;
+  final String role;
 
   const UserEntity({
     required this.id,
@@ -13,8 +14,11 @@ class UserEntity extends Equatable {
     required this.email,
     this.phone,
     this.avatarUrl,
+    this.role = 'Customer',
   });
 
+  bool get isProvider => role == 'Provider';
+
   @override
-  List<Object?> get props => [id, name, email, phone, avatarUrl];
+  List<Object?> get props => [id, name, email, phone, avatarUrl, role];
 }

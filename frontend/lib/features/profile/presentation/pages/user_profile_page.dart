@@ -6,6 +6,7 @@ import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_stat_column.dart';
@@ -13,6 +14,7 @@ import '../../../../core/widgets/sf_empty_state.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../provider_registration/presentation/bloc/my_provider_cubit.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
@@ -25,15 +27,32 @@ class UserProfilePage extends StatefulWidget {
 }
 
 class _UserProfilePageState extends State<UserProfilePage> {
+  late final MyProviderCubit _myProviderCubit;
+
   @override
   void initState() {
     super.initState();
     context.read<ProfileBloc>().add(const ProfileFetchRequested());
+    _myProviderCubit = sl<MyProviderCubit>()..fetch();
+  }
+
+  @override
+  void dispose() {
+    _myProviderCubit.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthAuthenticated && state.user.isProvider) {
+          _myProviderCubit.fetch();
+        }
+      },
+      child: BlocProvider.value(
+      value: _myProviderCubit,
+      child: Scaffold(
       backgroundColor: AppColors.offWhite,
       body: BlocBuilder<ProfileBloc, ProfileState>(
         builder: (context, profileState) {
@@ -207,6 +226,148 @@ class _UserProfilePageState extends State<UserProfilePage> {
             ),
             const SizedBox(height: AppSpacing.lg),
 
+            // ── Provider Section ──
+            BlocBuilder<MyProviderCubit, MyProviderState>(
+              builder: (context, providerState) {
+                if (providerState is MyProviderLoaded) {
+                  if (providerState.isProvider) {
+                    // Provider Dashboard
+                    final provider = providerState.provider!;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xxl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Provider Dashboard',
+                              style: AppTextStyles.headlineSmall),
+                          const SizedBox(height: AppSpacing.lg),
+                          SfCard(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 48,
+                                      height: 48,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.emerald
+                                            .withValues(alpha: 0.1),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                          Icons.verified,
+                                          color: AppColors.emerald,
+                                          size: 24),
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(provider.name,
+                                              style:
+                                                  AppTextStyles.titleMedium),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${provider.rating.toStringAsFixed(1)} rating  •  ${provider.reviewCount} reviews',
+                                            style: AppTextStyles.bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.lg),
+                                Divider(height: 1, color: AppColors.border),
+                                _SettingsItem(
+                                  icon: Icons.edit_outlined,
+                                  iconColor: AppColors.amber,
+                                  label: 'Edit Provider Profile',
+                                  onTap: () => context.goNamed(
+                                    RouteNames.editProviderProfile,
+                                    extra: provider,
+                                  ),
+                                ),
+                                _SettingsItem(
+                                  icon: Icons.build_outlined,
+                                  iconColor: AppColors.amber,
+                                  label: 'Manage Services',
+                                  onTap: () {},
+                                ),
+                                _SettingsItem(
+                                  icon: Icons.schedule_outlined,
+                                  iconColor: AppColors.amber,
+                                  label: 'Manage Availability',
+                                  onTap: () {},
+                                  showDivider: false,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ),
+                    );
+                  } else {
+                    // CTA: Become a Provider
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xxl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SfCard(
+                            onTap: () {
+                              context.goNamed(RouteNames.becomeProvider);
+                            },
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: const BoxDecoration(
+                                    gradient: AppColors.amberGradient,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.storefront,
+                                      color: AppColors.white, size: 24),
+                                ),
+                                const SizedBox(width: AppSpacing.lg),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Become a Service Provider',
+                                          style:
+                                              AppTextStyles.titleSmall),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Offer your services and earn money',
+                                        style: AppTextStyles.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary,
+                                    size: 20),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ),
+                    );
+                  }
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+
             // ── Quick Actions ──
             Padding(
               padding:
@@ -316,7 +477,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
           );
         },
       ),
-    );
+    ),  // Scaffold
+    ),  // BlocProvider.value
+    );  // BlocListener
   }
 }
 

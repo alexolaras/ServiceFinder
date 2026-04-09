@@ -34,6 +34,7 @@ public sealed class GetProfileQueryHandler : IRequestHandler<GetProfileQuery, Pr
             AvatarUrl = user.AvatarUrl,
             Address = user.Address,
             Location = user.Address,
+            Role = user.Role.ToString(),
             TotalBookings = user.Bookings.Count,
             ProvidersSaved = 0, // TODO: populate when favorites feature is implemented
             ReviewsGiven = user.Reviews.Count,

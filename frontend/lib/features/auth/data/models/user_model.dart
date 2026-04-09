@@ -11,6 +11,7 @@ class UserModel extends UserEntity {
     required super.email,
     super.phone,
     @JsonKey(name: 'avatar_url') super.avatarUrl,
+    super.role,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) =>

@@ -26,4 +26,6 @@ class RouteNames {
   // Profile
   static const String profile = 'profile';
   static const String editProfile = 'editProfile';
+  static const String becomeProvider = 'becomeProvider';
+  static const String editProviderProfile = 'editProviderProfile';
 }

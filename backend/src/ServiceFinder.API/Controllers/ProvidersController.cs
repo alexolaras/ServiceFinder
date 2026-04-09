@@ -15,6 +15,34 @@ public class ProvidersController : ControllerBase
 
     public ProvidersController(IMediator mediator) => _mediator = mediator;
 
+    [HttpPost]
+    public async Task<IActionResult> CreateProvider(
+        [FromBody] CreateProviderCommand command,
+        CancellationToken ct)
+    {
+        var result = await _mediator.Send(command, ct);
+        return CreatedAtAction(nameof(GetMyProvider), result);
+    }
+
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyProvider(CancellationToken ct)
+    {
+        var result = await _mediator.Send(new GetMyProviderQuery(), ct);
+        if (result is null)
+            return NotFound();
+
+        return Ok(result);
+    }
+
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateMyProvider(
+        [FromBody] UpdateProviderProfileCommand command,
+        CancellationToken ct)
+    {
+        var result = await _mediator.Send(command, ct);
+        return Ok(result);
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetProviders(
         [FromQuery(Name = "category_id")] string? categoryId,

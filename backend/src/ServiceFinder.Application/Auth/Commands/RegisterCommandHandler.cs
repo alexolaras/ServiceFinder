@@ -40,7 +40,7 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Au
         await _unitOfWork.SaveChangesAsync(ct);
 
         return new AuthResponseDto(
-            new UserDto(user.Id.ToString(), user.Name, user.Email, user.Phone, user.AvatarUrl),
+            new UserDto(user.Id.ToString(), user.Name, user.Email, user.Phone, user.AvatarUrl, user.Role.ToString()),
             new TokenDto(accessToken, refreshToken));
     }
 }

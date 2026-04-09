@@ -9,7 +9,8 @@ public sealed record UserDto(
     string Name,
     string Email,
     string? Phone,
-    string? AvatarUrl);
+    string? AvatarUrl,
+    string Role);
 
 public sealed record TokenDto(
     string AccessToken,
