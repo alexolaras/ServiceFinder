@@ -36,6 +36,9 @@ public sealed class CreateBookingCommandHandler
         var provider = await _providerRepo.GetByIdAsync(providerId, ct)
             ?? throw new NotFoundException("Provider", request.ProviderId);
 
+        if (provider.UserId == userId)
+            throw new DomainException("You cannot book your own provider profile.");
+
         // Ensure the DateTime is treated as UTC for PostgreSQL compatibility
         var scheduledAtUtc = request.ScheduledAt.Kind == DateTimeKind.Unspecified
             ? DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Utc)

@@ -286,22 +286,46 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                   icon: Icons.edit_outlined,
                                   iconColor: AppColors.amber,
                                   label: 'Edit Provider Profile',
-                                  onTap: () => context.goNamed(
-                                    RouteNames.editProviderProfile,
-                                    extra: provider,
-                                  ),
+                                  onTap: () async {
+                                    final updated =
+                                        await context.pushNamed<bool>(
+                                      RouteNames.editProviderProfile,
+                                      extra: provider,
+                                    );
+                                    if (updated == true && mounted) {
+                                      _myProviderCubit.fetch();
+                                    }
+                                  },
                                 ),
                                 _SettingsItem(
                                   icon: Icons.build_outlined,
                                   iconColor: AppColors.amber,
                                   label: 'Manage Services',
-                                  onTap: () {},
+                                  onTap: () async {
+                                    final updated =
+                                        await context.pushNamed<bool>(
+                                      RouteNames.manageServices,
+                                      extra: provider,
+                                    );
+                                    if (updated == true && mounted) {
+                                      _myProviderCubit.fetch();
+                                    }
+                                  },
                                 ),
                                 _SettingsItem(
                                   icon: Icons.schedule_outlined,
                                   iconColor: AppColors.amber,
                                   label: 'Manage Availability',
-                                  onTap: () {},
+                                  onTap: () async {
+                                    final updated =
+                                        await context.pushNamed<bool>(
+                                      RouteNames.manageAvailability,
+                                      extra: provider,
+                                    );
+                                    if (updated == true && mounted) {
+                                      _myProviderCubit.fetch();
+                                    }
+                                  },
                                   showDivider: false,
                                 ),
                               ],

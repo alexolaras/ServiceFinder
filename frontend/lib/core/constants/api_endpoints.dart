@@ -15,6 +15,8 @@ class ApiEndpoints {
   static const String createProvider = '/providers';
   static const String myProvider = '/providers/me';
   static const String updateMyProvider = '/providers/me';
+  static const String myProviderServices = '/providers/me/services';
+  static const String myProviderAvailability = '/providers/me/availability';
 
   static const String bookings = '/bookings';
   static String bookingById(String id) => '/bookings/$id';

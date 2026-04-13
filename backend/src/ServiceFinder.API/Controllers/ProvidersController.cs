@@ -43,6 +43,18 @@ public class ProvidersController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("me/services")]
+    public async Task<IActionResult> ReplaceMyServices(
+        [FromBody] ReplaceProviderServicesCommand command,
+        CancellationToken ct)
+        => Ok(await _mediator.Send(command, ct));
+
+    [HttpPut("me/availability")]
+    public async Task<IActionResult> ReplaceMyAvailability(
+        [FromBody] ReplaceProviderAvailabilityCommand command,
+        CancellationToken ct)
+        => Ok(await _mediator.Send(command, ct));
+
     [HttpGet]
     public async Task<IActionResult> GetProviders(
         [FromQuery(Name = "category_id")] string? categoryId,

@@ -41,23 +41,6 @@ public sealed class UpdateProviderProfileCommandHandler
         await _providerRepo.UpdateAsync(provider, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new MyProviderDto
-        {
-            Id = provider.Id.ToString(),
-            Name = provider.Name,
-            CategoryId = provider.CategoryId.ToString(),
-            Description = provider.Description,
-            Phone = provider.Phone,
-            Bio = provider.Bio,
-            Specialty = provider.Specialty,
-            Latitude = provider.Location.Latitude,
-            Longitude = provider.Location.Longitude,
-            IsAvailable = provider.IsAvailable,
-            Verified = provider.Verified,
-            Rating = provider.CalculateAverageRating(),
-            ReviewCount = provider.Reviews.Count,
-            AvatarUrl = provider.AvatarUrl,
-            CoverImageUrl = provider.CoverImageUrl,
-        };
+        return MyProviderDtoMapper.ToDto(provider);
     }
 }

@@ -86,6 +86,47 @@ public class ProviderRepository : IProviderRepository
         return Task.CompletedTask;
     }
 
+    public async Task<Guid?> GetIdByUserIdAsync(Guid userId, CancellationToken ct = default)
+        => await _db.ServiceProviders
+            .Where(p => p.UserId == userId)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task ReplaceServicesAsync(
+        Guid providerId,
+        IEnumerable<(string Name, double BasePrice)> services,
+        CancellationToken ct = default)
+    {
+        await _db.ProviderServices
+            .Where(s => s.ProviderId == providerId)
+            .ExecuteDeleteAsync(ct);
+
+        var newServices = services
+            .Select(s => ProviderService.Create(providerId, s.Name, s.BasePrice))
+            .ToList();
+
+        if (newServices.Count > 0)
+            await _db.ProviderServices.AddRangeAsync(newServices, ct);
+    }
+
+    public async Task ReplaceAvailabilityAsync(
+        Guid providerId,
+        IDictionary<string, List<string>> schedule,
+        CancellationToken ct = default)
+    {
+        await _db.ProviderAvailabilities
+            .Where(a => a.ProviderId == providerId)
+            .ExecuteDeleteAsync(ct);
+
+        var newSlots = schedule
+            .SelectMany(kvp => kvp.Value.Select(slot =>
+                ProviderAvailability.Create(providerId, kvp.Key, slot)))
+            .ToList();
+
+        if (newSlots.Count > 0)
+            await _db.ProviderAvailabilities.AddRangeAsync(newSlots, ct);
+    }
+
     private IQueryable<ServiceProvider> FullQuery()
         => _db.ServiceProviders
             .Include(p => p.Category)

@@ -27,4 +27,16 @@ public interface IProviderRepository
 
     Task AddAsync(ServiceProvider provider, CancellationToken ct = default);
     Task UpdateAsync(ServiceProvider provider, CancellationToken ct = default);
+
+    Task<Guid?> GetIdByUserIdAsync(Guid userId, CancellationToken ct = default);
+
+    Task ReplaceServicesAsync(
+        Guid providerId,
+        IEnumerable<(string Name, double BasePrice)> services,
+        CancellationToken ct = default);
+
+    Task ReplaceAvailabilityAsync(
+        Guid providerId,
+        IDictionary<string, List<string>> schedule,
+        CancellationToken ct = default);
 }

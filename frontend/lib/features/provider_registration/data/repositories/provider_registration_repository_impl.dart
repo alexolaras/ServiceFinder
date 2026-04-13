@@ -5,6 +5,8 @@ import '../../../../core/network/network_info.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/create_provider_params.dart';
 import '../../domain/entities/my_provider_entity.dart';
+import '../../domain/entities/replace_availability_params.dart';
+import '../../domain/entities/replace_services_params.dart';
 import '../../domain/entities/update_provider_params.dart';
 import '../../domain/repositories/provider_registration_repository.dart';
 import '../datasources/provider_registration_remote_datasource.dart';
@@ -101,6 +103,54 @@ class ProviderRegistrationRepositoryImpl
     } catch (e, st) {
       AppLogger.error(
           e, st, 'ProviderRegistrationRepository:updateMyProvider');
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, MyProviderEntity>> replaceMyServices(
+      ReplaceServicesParams params) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      final provider = await _remoteDataSource.replaceMyServices(params);
+      return Right(provider);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(
+          e, st, 'ProviderRegistrationRepository:replaceMyServices');
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, MyProviderEntity>> replaceMyAvailability(
+      ReplaceAvailabilityParams params) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      final provider = await _remoteDataSource.replaceMyAvailability(params);
+      return Right(provider);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(
+          e, st, 'ProviderRegistrationRepository:replaceMyAvailability');
       return const Left(UnexpectedFailure());
     }
   }

@@ -72,6 +72,8 @@ import '../../features/provider_registration/data/repositories/provider_registra
 import '../../features/provider_registration/domain/repositories/provider_registration_repository.dart';
 import '../../features/provider_registration/domain/usecases/create_provider_usecase.dart';
 import '../../features/provider_registration/domain/usecases/get_my_provider_usecase.dart';
+import '../../features/provider_registration/domain/usecases/replace_my_availability_usecase.dart';
+import '../../features/provider_registration/domain/usecases/replace_my_services_usecase.dart';
 import '../../features/provider_registration/domain/usecases/update_my_provider_usecase.dart';
 import '../../features/provider_registration/presentation/bloc/provider_registration_cubit.dart';
 import '../../features/provider_registration/presentation/bloc/my_provider_cubit.dart';
@@ -245,6 +247,8 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => CreateProviderUseCase(sl()));
   sl.registerLazySingleton(() => GetMyProviderUseCase(sl()));
   sl.registerLazySingleton(() => UpdateMyProviderUseCase(sl()));
+  sl.registerLazySingleton(() => ReplaceMyServicesUseCase(sl()));
+  sl.registerLazySingleton(() => ReplaceMyAvailabilityUseCase(sl()));
   sl.registerFactory(() => ProviderRegistrationCubit(
         createProviderUseCase: sl(),
         secureStorage: sl(),

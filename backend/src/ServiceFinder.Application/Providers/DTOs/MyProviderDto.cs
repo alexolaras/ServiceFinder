@@ -48,4 +48,10 @@ public sealed class MyProviderDto
 
     [JsonPropertyName("cover_image_url")]
     public string? CoverImageUrl { get; init; }
+
+    [JsonPropertyName("services")]
+    public List<ProviderServiceDto> Services { get; init; } = [];
+
+    [JsonPropertyName("availability")]
+    public Dictionary<string, List<string>> Availability { get; init; } = new();
 }

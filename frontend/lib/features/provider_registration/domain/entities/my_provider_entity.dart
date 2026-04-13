@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../providers/domain/entities/service_entity.dart';
 
 class MyProviderEntity extends Equatable {
   final String id;
@@ -16,6 +17,8 @@ class MyProviderEntity extends Equatable {
   final int reviewCount;
   final String? avatarUrl;
   final String? coverImageUrl;
+  final List<ServiceEntity> services;
+  final Map<String, List<String>> availability;
 
   const MyProviderEntity({
     required this.id,
@@ -33,6 +36,8 @@ class MyProviderEntity extends Equatable {
     this.reviewCount = 0,
     this.avatarUrl,
     this.coverImageUrl,
+    this.services = const [],
+    this.availability = const {},
   });
 
   @override
@@ -52,5 +57,7 @@ class MyProviderEntity extends Equatable {
         reviewCount,
         avatarUrl,
         coverImageUrl,
+        services,
+        availability,
       ];
 }

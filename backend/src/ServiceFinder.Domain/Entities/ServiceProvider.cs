@@ -87,4 +87,21 @@ public class ServiceProvider : BaseEntity
         if (Reviews.Count == 0) return 0;
         return Math.Round(Reviews.Average(r => r.Rating), 1);
     }
+
+    public void ReplaceServices(IEnumerable<(string Name, double BasePrice)> services)
+    {
+        Services.Clear();
+        foreach (var (name, basePrice) in services)
+            Services.Add(ProviderService.Create(Id, name, basePrice));
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void ReplaceAvailability(IDictionary<string, List<string>> schedule)
+    {
+        Availabilities.Clear();
+        foreach (var (day, slots) in schedule)
+            foreach (var slot in slots)
+                Availabilities.Add(ProviderAvailability.Create(Id, day, slot));
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

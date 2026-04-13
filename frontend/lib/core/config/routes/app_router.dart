@@ -17,6 +17,8 @@ import '../../../features/provider_registration/domain/entities/my_provider_enti
 import '../../../features/provider_registration/presentation/bloc/provider_registration_cubit.dart';
 import '../../../features/provider_registration/presentation/pages/become_provider_page.dart';
 import '../../../features/provider_registration/presentation/pages/edit_provider_profile_page.dart';
+import '../../../features/provider_registration/presentation/pages/manage_availability_page.dart';
+import '../../../features/provider_registration/presentation/pages/manage_services_page.dart';
 import '../../../features/providers/domain/entities/service_entity.dart';
 import '../../../features/providers/presentation/pages/provider_detail_page.dart';
 import '../../../features/messages/domain/entities/conversation_entity.dart';
@@ -187,6 +189,22 @@ class AppRouter {
                     builder: (context, state) {
                       final provider = state.extra as MyProviderEntity;
                       return EditProviderProfilePage(provider: provider);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'manage-services',
+                    name: RouteNames.manageServices,
+                    builder: (context, state) {
+                      final provider = state.extra as MyProviderEntity;
+                      return ManageServicesPage(provider: provider);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'manage-availability',
+                    name: RouteNames.manageAvailability,
+                    builder: (context, state) {
+                      final provider = state.extra as MyProviderEntity;
+                      return ManageAvailabilityPage(provider: provider);
                     },
                   ),
                 ],
