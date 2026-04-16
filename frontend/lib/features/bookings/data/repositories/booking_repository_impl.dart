@@ -126,4 +126,83 @@ class BookingRepositoryImpl implements BookingRepository {
       return const Left(UnexpectedFailure());
     }
   }
+
+  @override
+  Future<Either<Failure, List<BookingEntity>>> getProviderBookings() async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      final bookings = await _remoteDataSource.getProviderBookings();
+      return Right(bookings);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'BookingRepository:getProviderBookings');
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> confirmBooking(String bookingId) =>
+      _providerAction(
+        bookingId,
+        (id) => _remoteDataSource.confirmBooking(id),
+        'confirmBooking',
+      );
+
+  @override
+  Future<Either<Failure, void>> markBookingInProgress(String bookingId) =>
+      _providerAction(
+        bookingId,
+        (id) => _remoteDataSource.markBookingInProgress(id),
+        'markBookingInProgress',
+      );
+
+  @override
+  Future<Either<Failure, void>> completeBooking(String bookingId) =>
+      _providerAction(
+        bookingId,
+        (id) => _remoteDataSource.completeBooking(id),
+        'completeBooking',
+      );
+
+  @override
+  Future<Either<Failure, void>> providerCancelBooking(String bookingId) =>
+      _providerAction(
+        bookingId,
+        (id) => _remoteDataSource.providerCancelBooking(id),
+        'providerCancelBooking',
+      );
+
+  Future<Either<Failure, void>> _providerAction(
+    String bookingId,
+    Future<void> Function(String id) action,
+    String label,
+  ) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      await action(bookingId);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'BookingRepository:$label');
+      return const Left(UnexpectedFailure());
+    }
+  }
 }

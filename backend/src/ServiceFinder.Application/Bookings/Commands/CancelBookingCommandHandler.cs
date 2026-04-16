@@ -29,7 +29,7 @@ public sealed class CancelBookingCommandHandler : IRequestHandler<CancelBookingC
         var booking = await _repo.GetByIdAsync(Guid.Parse(request.BookingId), ct)
             ?? throw new NotFoundException("Booking", request.BookingId);
 
-        booking.Cancel(userId);
+        booking.CancelByCustomer(userId);
         await _repo.UpdateAsync(booking, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 

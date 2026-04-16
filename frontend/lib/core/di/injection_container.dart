@@ -56,7 +56,13 @@ import '../../features/bookings/domain/usecases/create_booking_usecase.dart';
 import '../../features/bookings/domain/usecases/get_booked_slots_usecase.dart';
 import '../../features/bookings/domain/usecases/get_user_bookings_usecase.dart';
 import '../../features/bookings/domain/usecases/cancel_booking_usecase.dart';
+import '../../features/bookings/domain/usecases/complete_booking_usecase.dart';
+import '../../features/bookings/domain/usecases/confirm_booking_usecase.dart';
+import '../../features/bookings/domain/usecases/get_provider_bookings_usecase.dart';
+import '../../features/bookings/domain/usecases/mark_booking_in_progress_usecase.dart';
+import '../../features/bookings/domain/usecases/provider_cancel_booking_usecase.dart';
 import '../../features/bookings/presentation/bloc/booking_bloc.dart';
+import '../../features/bookings/presentation/bloc/provider_booking_bloc.dart';
 
 // Feature imports – Profile
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
@@ -216,6 +222,18 @@ Future<void> initDependencies() async {
         getUserBookingsUseCase: sl(),
         cancelBookingUseCase: sl(),
         getBookedSlotsUseCase: sl(),
+      ));
+  sl.registerLazySingleton(() => GetProviderBookingsUseCase(sl()));
+  sl.registerLazySingleton(() => ConfirmBookingUseCase(sl()));
+  sl.registerLazySingleton(() => MarkBookingInProgressUseCase(sl()));
+  sl.registerLazySingleton(() => CompleteBookingUseCase(sl()));
+  sl.registerLazySingleton(() => ProviderCancelBookingUseCase(sl()));
+  sl.registerFactory(() => ProviderBookingBloc(
+        getProviderBookingsUseCase: sl(),
+        confirmBookingUseCase: sl(),
+        markBookingInProgressUseCase: sl(),
+        completeBookingUseCase: sl(),
+        providerCancelBookingUseCase: sl(),
       ));
 
   sl.registerLazySingleton<ProfileRemoteDataSource>(

@@ -22,6 +22,16 @@ abstract class BookingRemoteDataSource {
     required String providerId,
     required DateTime date,
   });
+
+  Future<List<BookingModel>> getProviderBookings();
+
+  Future<void> confirmBooking(String bookingId);
+
+  Future<void> markBookingInProgress(String bookingId);
+
+  Future<void> completeBooking(String bookingId);
+
+  Future<void> providerCancelBooking(String bookingId);
 }
 
 class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
@@ -97,6 +107,55 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       return data.map((e) => e.toString()).toList();
     } catch (e, st) {
       return handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<List<BookingModel>> getProviderBookings() async {
+    try {
+      final response = await _apiClient.dio.get(ApiEndpoints.myProviderBookings);
+      final List<dynamic> data = response.data as List<dynamic>;
+      return data
+          .map((json) => BookingModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e, st) {
+      return handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> confirmBooking(String bookingId) async {
+    try {
+      await _apiClient.dio.post(ApiEndpoints.confirmMyProviderBooking(bookingId));
+    } catch (e, st) {
+      handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> markBookingInProgress(String bookingId) async {
+    try {
+      await _apiClient.dio.post(ApiEndpoints.startMyProviderBooking(bookingId));
+    } catch (e, st) {
+      handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> completeBooking(String bookingId) async {
+    try {
+      await _apiClient.dio.post(ApiEndpoints.completeMyProviderBooking(bookingId));
+    } catch (e, st) {
+      handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> providerCancelBooking(String bookingId) async {
+    try {
+      await _apiClient.dio.post(ApiEndpoints.cancelMyProviderBooking(bookingId));
+    } catch (e, st) {
+      handleDioException(e, st);
     }
   }
 }

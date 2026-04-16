@@ -22,4 +22,14 @@ abstract class BookingRepository {
     required String providerId,
     required DateTime date,
   });
+
+  Future<Either<Failure, List<BookingEntity>>> getProviderBookings();
+
+  Future<Either<Failure, void>> confirmBooking(String bookingId);
+
+  Future<Either<Failure, void>> markBookingInProgress(String bookingId);
+
+  Future<Either<Failure, void>> completeBooking(String bookingId);
+
+  Future<Either<Failure, void>> providerCancelBooking(String bookingId);
 }

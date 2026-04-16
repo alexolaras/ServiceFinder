@@ -8,8 +8,10 @@ import '../../../features/messages/presentation/bloc/chat_bloc.dart';
 import 'route_names.dart';
 import 'main_shell.dart';
 import '../../../features/auth/presentation/pages/login_page.dart';
+import '../../../features/bookings/presentation/bloc/provider_booking_bloc.dart';
 import '../../../features/bookings/presentation/pages/booking_form_page.dart';
 import '../../../features/bookings/presentation/pages/booking_list_page.dart';
+import '../../../features/bookings/presentation/pages/provider_booking_list_page.dart';
 import '../../../features/map/presentation/pages/map_page.dart';
 import '../../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../../features/profile/presentation/pages/user_profile_page.dart';
@@ -206,6 +208,14 @@ class AppRouter {
                       final provider = state.extra as MyProviderEntity;
                       return ManageAvailabilityPage(provider: provider);
                     },
+                  ),
+                  GoRoute(
+                    path: 'manage-bookings',
+                    name: RouteNames.manageBookings,
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<ProviderBookingBloc>(),
+                      child: const ProviderBookingListPage(),
+                    ),
                   ),
                 ],
               ),

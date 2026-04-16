@@ -52,7 +52,7 @@ public class Booking : BaseEntity
         return booking;
     }
 
-    public void Cancel(Guid requestingUserId)
+    public void CancelByCustomer(Guid requestingUserId)
     {
         if (Status == BookingStatus.Cancelled)
             throw new DomainException("Booking is already cancelled.");
@@ -67,11 +67,39 @@ public class Booking : BaseEntity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    public void CancelByProvider(Guid providerId)
+    {
+        if (Status is BookingStatus.Cancelled or BookingStatus.Completed)
+            throw new DomainException("Booking cannot be cancelled in its current state.");
+
+        if (ProviderId != providerId)
+            throw new DomainException("Only the booking's provider can cancel.");
+
+        Status = BookingStatus.Cancelled;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void Confirm()
     {
         if (Status != BookingStatus.Pending)
             throw new DomainException("Only pending bookings can be confirmed.");
         Status = BookingStatus.Confirmed;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void MarkInProgress()
+    {
+        if (Status != BookingStatus.Confirmed)
+            throw new DomainException("Only confirmed bookings can be marked in progress.");
+        Status = BookingStatus.InProgress;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void Complete()
+    {
+        if (Status != BookingStatus.InProgress)
+            throw new DomainException("Only in-progress bookings can be completed.");
+        Status = BookingStatus.Completed;
         UpdatedAt = DateTime.UtcNow;
     }
 

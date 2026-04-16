@@ -19,6 +19,10 @@ class BookingEntity extends Equatable {
   final double? price;
   final String? timeSlot;
 
+  // Customer-side fields (populated only in provider views)
+  final String? customerName;
+  final String? customerAvatarUrl;
+
   const BookingEntity({
     required this.id,
     required this.userId,
@@ -34,6 +38,8 @@ class BookingEntity extends Equatable {
     this.address,
     this.price,
     this.timeSlot,
+    this.customerName,
+    this.customerAvatarUrl,
   });
 
   @override
@@ -52,6 +58,8 @@ class BookingEntity extends Equatable {
         address,
         price,
         timeSlot,
+        customerName,
+        customerAvatarUrl,
       ];
 }
 

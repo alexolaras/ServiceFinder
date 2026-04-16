@@ -30,4 +30,5 @@ class RouteNames {
   static const String editProviderProfile = 'editProviderProfile';
   static const String manageServices = 'manageServices';
   static const String manageAvailability = 'manageAvailability';
+  static const String manageBookings = 'manageBookings';
 }

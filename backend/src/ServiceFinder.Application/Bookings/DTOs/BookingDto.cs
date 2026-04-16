@@ -48,6 +48,12 @@ public sealed class BookingDto
     [JsonPropertyName("time_slot")]
     public string? TimeSlot { get; init; }
 
+    [JsonPropertyName("customer_name")]
+    public string? CustomerName { get; init; }
+
+    [JsonPropertyName("customer_avatar_url")]
+    public string? CustomerAvatarUrl { get; init; }
+
     public static BookingDto FromEntity(Booking booking, ServiceProvider? provider = null)
     {
         var p = provider ?? booking.Provider;
@@ -67,6 +73,8 @@ public sealed class BookingDto
             Address = booking.Address,
             Price = booking.Price,
             TimeSlot = booking.TimeSlot,
+            CustomerName = booking.User?.Name,
+            CustomerAvatarUrl = booking.User?.AvatarUrl,
         };
     }
 }

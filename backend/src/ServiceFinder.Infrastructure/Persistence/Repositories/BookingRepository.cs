@@ -23,6 +23,14 @@ public class BookingRepository : IBookingRepository
             .OrderByDescending(b => b.ScheduledAt)
             .ToListAsync(ct);
 
+    public async Task<List<Booking>> GetByProviderIdAsync(Guid providerId, CancellationToken ct = default)
+        => await _db.Bookings
+            .Include(b => b.Provider).ThenInclude(p => p.Category)
+            .Include(b => b.User)
+            .Where(b => b.ProviderId == providerId)
+            .OrderByDescending(b => b.ScheduledAt)
+            .ToListAsync(ct);
+
     public async Task<bool> HasConflictAsync(
         Guid providerId, DateTime scheduledAt, TimeSpan duration, CancellationToken ct = default)
     {

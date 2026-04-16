@@ -1,0 +1,302 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/config/theme/app_colors.dart';
+import '../../../../core/config/theme/app_spacing.dart';
+import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/widgets/sf_empty_state.dart';
+import '../../domain/entities/booking_entity.dart';
+import '../bloc/provider_booking_bloc.dart';
+import '../bloc/provider_booking_event.dart';
+import '../bloc/provider_booking_state.dart';
+import 'widgets/provider_booking_card.dart';
+
+class ProviderBookingListPage extends StatefulWidget {
+  const ProviderBookingListPage({super.key});
+
+  @override
+  State<ProviderBookingListPage> createState() =>
+      _ProviderBookingListPageState();
+}
+
+class _ProviderBookingListPageState extends State<ProviderBookingListPage> {
+  int _activeTab = 0;
+  final _tabs = ['Upcoming', 'Active', 'History'];
+
+  @override
+  void initState() {
+    super.initState();
+    context
+        .read<ProviderBookingBloc>()
+        .add(const ProviderBookingsFetchRequested());
+  }
+
+  List<BookingEntity> _filterBookings(List<BookingEntity> bookings) {
+    return switch (_activeTab) {
+      0 => bookings
+          .where((b) =>
+              b.status == BookingStatus.pending ||
+              b.status == BookingStatus.confirmed)
+          .toList(),
+      1 => bookings
+          .where((b) => b.status == BookingStatus.inProgress)
+          .toList(),
+      2 => bookings
+          .where((b) =>
+              b.status == BookingStatus.completed ||
+              b.status == BookingStatus.cancelled)
+          .toList(),
+      _ => bookings,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.offWhite,
+      body: CustomScrollView(
+        slivers: [
+          // ── Header ──
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).padding.top + AppSpacing.lg,
+                left: AppSpacing.xxl,
+                right: AppSpacing.xxl,
+                bottom: AppSpacing.xxl,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(AppRadius.xl),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => context.pop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        color: AppColors.textPrimary,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text('Manage Bookings',
+                          style: AppTextStyles.headlineLarge),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Tab switcher
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.offWhite,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                    ),
+                    child: Row(
+                      children: List.generate(_tabs.length, (i) {
+                        final isActive = _activeTab == i;
+                        return Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _activeTab = i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? AppColors.white
+                                    : Colors.transparent,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.full),
+                                boxShadow:
+                                    isActive ? AppShadows.subtle : null,
+                              ),
+                              child: Text(
+                                _tabs[i],
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isActive
+                                      ? AppColors.textPrimary
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+
+          // ── Booking List ──
+          BlocConsumer<ProviderBookingBloc, ProviderBookingState>(
+            listenWhen: (_, current) => current is ProviderBookingError,
+            listener: (context, state) {
+              if (state is ProviderBookingError) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.message),
+                    backgroundColor: AppColors.coral,
+                  ),
+                );
+              }
+            },
+            buildWhen: (_, current) =>
+                current is ProviderBookingsLoaded ||
+                current is ProviderBookingLoading ||
+                current is ProviderBookingError,
+            builder: (context, state) {
+              if (state is ProviderBookingLoading) {
+                return const SliverFillRemaining(
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.amber),
+                  ),
+                );
+              }
+              if (state is ProviderBookingsLoaded) {
+                final filtered = _filterBookings(state.bookings);
+                if (filtered.isEmpty) {
+                  return SliverFillRemaining(
+                    child: _ProviderBookingsEmptyState(activeTab: _activeTab),
+                  );
+                }
+                return SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xxl),
+                  sliver: SliverList.separated(
+                    itemCount: filtered.length,
+                    separatorBuilder: (context, _) =>
+                        const SizedBox(height: AppSpacing.md),
+                    itemBuilder: (context, index) {
+                      final booking = filtered[index];
+                      return ProviderBookingCard(
+                        booking: booking,
+                        onConfirm: () => context
+                            .read<ProviderBookingBloc>()
+                            .add(ProviderBookingConfirmed(booking.id)),
+                        onStart: () => context
+                            .read<ProviderBookingBloc>()
+                            .add(ProviderBookingStartedRequested(booking.id)),
+                        onComplete: () => context
+                            .read<ProviderBookingBloc>()
+                            .add(ProviderBookingCompleted(booking.id)),
+                        onCancel: () => context
+                            .read<ProviderBookingBloc>()
+                            .add(ProviderBookingCancelled(booking.id)),
+                      )
+                          .animate()
+                          .fadeIn(
+                            delay: Duration(milliseconds: index * 80),
+                            duration: 400.ms,
+                          )
+                          .slideY(
+                            begin: 0.05,
+                            delay: Duration(milliseconds: index * 80),
+                            duration: 400.ms,
+                          );
+                    },
+                  ),
+                );
+              }
+              if (state is ProviderBookingError) {
+                return SliverToBoxAdapter(
+                  child: SfEmptyState(
+                    icon: Icons.error_outline,
+                    title: 'Could not load bookings',
+                    description: state.message,
+                    actionText: 'Retry',
+                    onAction: () => context
+                        .read<ProviderBookingBloc>()
+                        .add(const ProviderBookingsFetchRequested()),
+                  ),
+                );
+              }
+              return const SliverToBoxAdapter(child: SizedBox.shrink());
+            },
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxxl)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProviderBookingsEmptyState extends StatelessWidget {
+  final int activeTab;
+
+  const _ProviderBookingsEmptyState({required this.activeTab});
+
+  static const String _calendarSvg = '''
+<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="40" y="40" width="120" height="120" rx="12" stroke="#0F2A4A" stroke-width="3"/>
+  <line x1="40" y1="70" x2="160" y2="70" stroke="#0F2A4A" stroke-width="3"/>
+  <circle cx="70" cy="100" r="8" fill="#F5A623"/>
+  <circle cx="100" cy="100" r="8" fill="#F5A623"/>
+  <circle cx="130" cy="100" r="8" fill="#F5A623"/>
+  <circle cx="70" cy="130" r="8" fill="#F5A623"/>
+  <circle cx="100" cy="130" r="8" fill="#F5A623"/>
+</svg>
+''';
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, description) = switch (activeTab) {
+      0 => (
+          'No upcoming bookings',
+          'New requests will appear here for you to confirm.'
+        ),
+      1 => ('No active jobs', 'Start a confirmed booking to see it here.'),
+      _ => (
+          'No booking history',
+          "You haven't completed or cancelled any bookings yet."
+        ),
+    };
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xxxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Opacity(
+              opacity: 0.3,
+              child: SvgPicture.string(
+                _calendarSvg,
+                width: 128,
+                height: 128,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            Text(
+              title,
+              style: AppTextStyles.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              description,
+              style: AppTextStyles.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -326,6 +326,15 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                       _myProviderCubit.fetch();
                                     }
                                   },
+                                ),
+                                _SettingsItem(
+                                  icon: Icons.event_note_outlined,
+                                  iconColor: AppColors.amber,
+                                  label: 'Manage Bookings',
+                                  onTap: () {
+                                    context.pushNamed(
+                                        RouteNames.manageBookings);
+                                  },
                                   showDivider: false,
                                 ),
                               ],

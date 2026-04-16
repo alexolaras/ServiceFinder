@@ -24,6 +24,16 @@ class ApiEndpoints {
   static String bookedSlots(String providerId) =>
       '/bookings/providers/$providerId/booked-slots';
 
+  static const String myProviderBookings = '/bookings/my-provider';
+  static String confirmMyProviderBooking(String id) =>
+      '/bookings/my-provider/$id/confirm';
+  static String startMyProviderBooking(String id) =>
+      '/bookings/my-provider/$id/in-progress';
+  static String completeMyProviderBooking(String id) =>
+      '/bookings/my-provider/$id/complete';
+  static String cancelMyProviderBooking(String id) =>
+      '/bookings/my-provider/$id/cancel';
+
   static const String profile = '/profile';
   static const String updateProfile = '/profile';
 

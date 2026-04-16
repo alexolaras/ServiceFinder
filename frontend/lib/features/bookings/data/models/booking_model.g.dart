@@ -21,6 +21,8 @@ BookingModel _$BookingModelFromJson(Map<String, dynamic> json) => BookingModel(
   address: json['address'] as String?,
   price: (json['price'] as num?)?.toDouble(),
   timeSlot: json['time_slot'] as String?,
+  customerName: json['customer_name'] as String?,
+  customerAvatarUrl: json['customer_avatar_url'] as String?,
 );
 
 Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
@@ -39,6 +41,8 @@ Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
       'address': instance.address,
       'price': instance.price,
       'time_slot': instance.timeSlot,
+      'customer_name': instance.customerName,
+      'customer_avatar_url': instance.customerAvatarUrl,
     };
 
 const _$BookingStatusEnumMap = {
