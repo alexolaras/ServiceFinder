@@ -1,5 +1,7 @@
 import 'package:geolocator/geolocator.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/error/exceptions.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../../domain/entities/location_entity.dart';
 
 /// Wraps Geolocator calls behind an abstraction.
@@ -8,32 +10,29 @@ abstract class LocationDataSource {
 }
 
 class LocationDataSourceImpl implements LocationDataSource {
+  final LocalStorage _localStorage;
+
+  LocationDataSourceImpl({required LocalStorage localStorage})
+      : _localStorage = localStorage;
+
   @override
   Future<LocationEntity> getCurrentLocation() async {
     try {
       final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        throw const LocationException(
-          message: 'Location services are disabled.',
-        );
+        return _fallbackLocation();
       }
 
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          throw const LocationException(
-            message: 'Location permission denied.',
-          );
+          return _fallbackLocation();
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        throw const LocationException(
-          message:
-              'Location permissions are permanently denied. '
-              'Please enable them in settings.',
-        );
+        return _fallbackLocation();
       }
 
       final position = await Geolocator.getCurrentPosition(
@@ -42,6 +41,16 @@ class LocationDataSourceImpl implements LocationDataSource {
           timeLimit: Duration(seconds: 15),
         ),
       );
+
+      await _localStorage.setDouble(
+        AppConstants.lastKnownLatKey,
+        position.latitude,
+      );
+      await _localStorage.setDouble(
+        AppConstants.lastKnownLngKey,
+        position.longitude,
+      );
+
       return LocationEntity(
         latitude: position.latitude,
         longitude: position.longitude,
@@ -49,9 +58,19 @@ class LocationDataSourceImpl implements LocationDataSource {
     } on LocationException {
       rethrow;
     } catch (_) {
-      throw const LocationException(
-        message: 'Unable to determine your location. Please try again.',
-      );
+      return _fallbackLocation();
     }
+  }
+
+  LocationEntity _fallbackLocation() {
+    final cachedLat = _localStorage.getDouble(AppConstants.lastKnownLatKey);
+    final cachedLng = _localStorage.getDouble(AppConstants.lastKnownLngKey);
+    if (cachedLat != null && cachedLng != null) {
+      return LocationEntity(latitude: cachedLat, longitude: cachedLng);
+    }
+    return const LocationEntity(
+      latitude: AppConstants.defaultLatitude,
+      longitude: AppConstants.defaultLongitude,
+    );
   }
 }

@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../providers/domain/entities/provider_entity.dart';
+import '../../../providers/domain/entities/provider_filter_entity.dart';
+import '../../../providers/domain/usecases/get_providers_usecase.dart';
+import '../../domain/entities/location_entity.dart';
+import '../../domain/entities/map_filter_entity.dart';
 import '../../domain/repositories/location_repository.dart';
 import '../../domain/usecases/get_current_location_usecase.dart';
 import '../../domain/usecases/get_providers_on_map_usecase.dart';
@@ -16,6 +21,7 @@ import 'map_state.dart';
 class MapBloc extends Bloc<MapEvent, MapState> {
   final GetCurrentLocationUseCase _getCurrentLocationUseCase;
   final GetProvidersOnMapUseCase _getProvidersOnMapUseCase;
+  final GetProvidersUseCase _getProvidersUseCase;
   final SendProviderLocationUseCase _sendProviderLocationUseCase;
   final SubscribeProviderLocationsUseCase _subscribeProviderLocationsUseCase;
   final LocationRepository _locationRepository;
@@ -25,17 +31,23 @@ class MapBloc extends Bloc<MapEvent, MapState> {
   MapBloc({
     required GetCurrentLocationUseCase getCurrentLocationUseCase,
     required GetProvidersOnMapUseCase getProvidersOnMapUseCase,
+    required GetProvidersUseCase getProvidersUseCase,
     required SendProviderLocationUseCase sendProviderLocationUseCase,
     required SubscribeProviderLocationsUseCase subscribeProviderLocationsUseCase,
     required LocationRepository locationRepository,
   })  : _getCurrentLocationUseCase = getCurrentLocationUseCase,
         _getProvidersOnMapUseCase = getProvidersOnMapUseCase,
+        _getProvidersUseCase = getProvidersUseCase,
         _sendProviderLocationUseCase = sendProviderLocationUseCase,
         _subscribeProviderLocationsUseCase = subscribeProviderLocationsUseCase,
         _locationRepository = locationRepository,
         super(const MapInitial()) {
     on<MapLoadRequested>(_onLoad);
     on<MapRefreshProviders>(_onRefresh);
+    on<MapSearchSubmitted>(_onSearchSubmitted);
+    on<MapCategoryChanged>(_onCategoryChanged);
+    on<MapRadiusChanged>(_onRadiusChanged);
+    on<MapClearFilters>(_onClearFilters);
     on<MapLocationHubConnected>(_onLocationHubConnected);
     on<MapLocationHubDisconnected>(_onLocationHubDisconnected);
     on<MapProviderLocationUpdated>(_onProviderLocationUpdated);
@@ -53,21 +65,15 @@ class MapBloc extends Bloc<MapEvent, MapState> {
     await locationResult.fold(
       (failure) async => emit(MapError(message: failure.message)),
       (location) async {
-        final providersResult = await _getProvidersOnMapUseCase(
-          MapAreaParams(
-            latitude: location.latitude,
-            longitude: location.longitude,
-            radiusKm: AppConstants.nearbyRadiusKm,
-            categoryId: event.categoryId,
-          ),
+        final filter = MapFilterEntity(
+          categoryId: event.categoryId,
+          radiusKm: AppConstants.nearbyRadiusKm,
         );
-
-        providersResult.fold(
-          (failure) => emit(MapError(message: failure.message)),
-          (providers) => emit(MapLoaded(
-            userLocation: location,
-            providers: providers,
-          )),
+        await _fetchAndEmit(
+          location: location,
+          fetchCenter: LatLng(location.latitude, location.longitude),
+          filter: filter,
+          emit: emit,
         );
       },
     );
@@ -77,23 +83,130 @@ class MapBloc extends Bloc<MapEvent, MapState> {
     MapRefreshProviders event,
     Emitter<MapState> emit,
   ) async {
+    if (state is! MapLoaded) return;
+    final current = state as MapLoaded;
+    final newCenter = LatLng(event.latitude, event.longitude);
+    final newFilter = current.filter.copyWith(
+      radiusKm: event.radiusKm,
+      categoryId: event.categoryId,
+    );
+    await _fetchAndEmit(
+      location: current.userLocation,
+      fetchCenter: newCenter,
+      filter: newFilter,
+      emit: emit,
+    );
+  }
+
+  Future<void> _onSearchSubmitted(
+    MapSearchSubmitted event,
+    Emitter<MapState> emit,
+  ) async {
+    if (state is! MapLoaded) return;
+    final current = state as MapLoaded;
+    final trimmed = event.query.trim();
+    final newFilter = current.filter.copyWith(
+      searchQuery: trimmed.isEmpty ? null : trimmed,
+    );
+    await _fetchAndEmit(
+      location: current.userLocation,
+      fetchCenter: current.fetchCenter,
+      filter: newFilter,
+      emit: emit,
+    );
+  }
+
+  Future<void> _onCategoryChanged(
+    MapCategoryChanged event,
+    Emitter<MapState> emit,
+  ) async {
+    if (state is! MapLoaded) return;
+    final current = state as MapLoaded;
+    final newFilter = current.filter.copyWith(categoryId: event.categoryId);
+    await _fetchAndEmit(
+      location: current.userLocation,
+      fetchCenter: current.fetchCenter,
+      filter: newFilter,
+      emit: emit,
+    );
+  }
+
+  Future<void> _onRadiusChanged(
+    MapRadiusChanged event,
+    Emitter<MapState> emit,
+  ) async {
+    if (state is! MapLoaded) return;
+    final current = state as MapLoaded;
+    final newFilter = current.filter.copyWith(radiusKm: event.radiusKm);
+    await _fetchAndEmit(
+      location: current.userLocation,
+      fetchCenter: current.fetchCenter,
+      filter: newFilter,
+      emit: emit,
+    );
+  }
+
+  Future<void> _onClearFilters(
+    MapClearFilters event,
+    Emitter<MapState> emit,
+  ) async {
+    if (state is! MapLoaded) return;
+    final current = state as MapLoaded;
+    const newFilter = MapFilterEntity(
+      radiusKm: AppConstants.nearbyRadiusKm,
+    );
+    await _fetchAndEmit(
+      location: current.userLocation,
+      fetchCenter: LatLng(
+        current.userLocation.latitude,
+        current.userLocation.longitude,
+      ),
+      filter: newFilter,
+      emit: emit,
+    );
+  }
+
+  Future<void> _fetchAndEmit({
+    required LocationEntity location,
+    required LatLng fetchCenter,
+    required MapFilterEntity filter,
+    required Emitter<MapState> emit,
+  }) async {
+    if (filter.isGlobalSearch) {
+      final providerFilter = ProviderFilterEntity(
+        searchQuery: filter.searchQuery,
+        categoryId: filter.categoryId,
+        pageSize: 50,
+      );
+      final result = await _getProvidersUseCase(providerFilter);
+      result.fold(
+        (failure) => emit(MapError(message: failure.message)),
+        (providers) => emit(MapLoaded(
+          userLocation: location,
+          providers: providers,
+          filter: filter,
+          fetchCenter: fetchCenter,
+        )),
+      );
+      return;
+    }
+
     final result = await _getProvidersOnMapUseCase(
       MapAreaParams(
-        latitude: event.latitude,
-        longitude: event.longitude,
-        radiusKm: event.radiusKm,
-        categoryId: event.categoryId,
+        latitude: fetchCenter.latitude,
+        longitude: fetchCenter.longitude,
+        radiusKm: filter.radiusKm,
+        categoryId: filter.categoryId,
       ),
     );
-
     result.fold(
       (failure) => emit(MapError(message: failure.message)),
-      (providers) {
-        if (state is MapLoaded) {
-          final currentState = state as MapLoaded;
-          emit(currentState.copyWith(providers: providers));
-        }
-      },
+      (providers) => emit(MapLoaded(
+        userLocation: location,
+        providers: providers,
+        filter: filter,
+        fetchCenter: fetchCenter,
+      )),
     );
   }
 

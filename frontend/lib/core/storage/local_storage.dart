@@ -17,6 +17,12 @@ class LocalStorage {
 
   bool? getBool(String key) => _prefs.getBool(key);
 
+  // ── Doubles ──
+  Future<bool> setDouble(String key, double value) =>
+      _prefs.setDouble(key, value);
+
+  double? getDouble(String key) => _prefs.getDouble(key);
+
   // ── Removal ──
   Future<bool> remove(String key) => _prefs.remove(key);
 

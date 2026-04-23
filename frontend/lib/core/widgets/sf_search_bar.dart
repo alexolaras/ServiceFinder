@@ -8,6 +8,7 @@ class SfSearchBar extends StatelessWidget {
   final TextEditingController? controller;
   final String hint;
   final VoidCallback? onFilterTap;
+  final VoidCallback? onClear;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextInputAction textInputAction;
@@ -18,6 +19,7 @@ class SfSearchBar extends StatelessWidget {
     this.controller,
     this.hint = 'Search services...',
     this.onFilterTap,
+    this.onClear,
     this.onChanged,
     this.onSubmitted,
     this.textInputAction = TextInputAction.search,
@@ -26,6 +28,7 @@ class SfSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ctrl = controller;
     return Container(
       height: 48,
       decoration: BoxDecoration(
@@ -37,7 +40,7 @@ class SfSearchBar extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(width: 16),
-          Icon(
+          const Icon(
             Icons.search_rounded,
             color: AppColors.textSecondary,
             size: 20,
@@ -45,7 +48,7 @@ class SfSearchBar extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: TextField(
-              controller: controller,
+              controller: ctrl,
               onChanged: onChanged,
               onSubmitted: onSubmitted,
               textInputAction: textInputAction,
@@ -65,6 +68,24 @@ class SfSearchBar extends StatelessWidget {
               ),
             ),
           ),
+          if (onClear != null && ctrl != null)
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: ctrl,
+              builder: (_, value, _) {
+                if (value.text.isEmpty) return const SizedBox.shrink();
+                return GestureDetector(
+                  onTap: onClear,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textSecondary,
+                      size: 18,
+                    ),
+                  ),
+                );
+              },
+            ),
           if (onFilterTap != null) ...[
             const SizedBox(width: AppSpacing.sm),
             GestureDetector(

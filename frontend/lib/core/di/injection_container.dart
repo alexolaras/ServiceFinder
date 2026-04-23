@@ -61,6 +61,7 @@ import '../../features/bookings/domain/usecases/confirm_booking_usecase.dart';
 import '../../features/bookings/domain/usecases/get_provider_bookings_usecase.dart';
 import '../../features/bookings/domain/usecases/mark_booking_in_progress_usecase.dart';
 import '../../features/bookings/domain/usecases/provider_cancel_booking_usecase.dart';
+import '../../features/bookings/presentation/bloc/active_booking_tracking_cubit.dart';
 import '../../features/bookings/presentation/bloc/booking_bloc.dart';
 import '../../features/bookings/presentation/bloc/provider_booking_bloc.dart';
 
@@ -180,7 +181,7 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => ProviderDetailCubit(getProviderDetailUseCase: sl()));
 
   sl.registerLazySingleton<LocationDataSource>(
-    () => LocationDataSourceImpl(),
+    () => LocationDataSourceImpl(localStorage: sl()),
   );
   sl.registerLazySingleton(
     () => LocationSignalRService(secureStorage: sl()),
@@ -199,6 +200,7 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => MapBloc(
         getCurrentLocationUseCase: sl(),
         getProvidersOnMapUseCase: sl(),
+        getProvidersUseCase: sl(),
         sendProviderLocationUseCase: sl(),
         subscribeProviderLocationsUseCase: sl(),
         locationRepository: sl(),
@@ -217,6 +219,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => GetBookedSlotsUseCase(sl()));
   sl.registerLazySingleton(() => GetUserBookingsUseCase(sl()));
   sl.registerLazySingleton(() => CancelBookingUseCase(sl()));
+  sl.registerFactory(() => ActiveBookingTrackingCubit(
+        getUserBookingsUseCase: sl(),
+      ));
   sl.registerFactory(() => BookingBloc(
         createBookingUseCase: sl(),
         getUserBookingsUseCase: sl(),

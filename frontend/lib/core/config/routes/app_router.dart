@@ -13,6 +13,8 @@ import '../../../features/bookings/presentation/pages/booking_form_page.dart';
 import '../../../features/bookings/presentation/pages/booking_list_page.dart';
 import '../../../features/bookings/presentation/pages/provider_booking_list_page.dart';
 import '../../../features/map/presentation/pages/map_page.dart';
+import '../../../features/service_categories/presentation/bloc/category_bloc.dart';
+import '../../../features/service_categories/presentation/bloc/category_event.dart';
 import '../../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../../features/profile/presentation/pages/user_profile_page.dart';
 import '../../../features/provider_registration/domain/entities/my_provider_entity.dart';
@@ -93,7 +95,15 @@ class AppRouter {
               GoRoute(
                 path: '/map',
                 name: RouteNames.map,
-                builder: (context, state) => const MapPage(),
+                builder: (context, state) {
+                  final providerId =
+                      state.uri.queryParameters['providerId'];
+                  return BlocProvider(
+                    create: (_) => sl<CategoryBloc>()
+                      ..add(const CategoriesFetchRequested()),
+                    child: MapPage(initialProviderId: providerId),
+                  );
+                },
               ),
             ],
           ),

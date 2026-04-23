@@ -10,6 +10,7 @@ import 'core/di/injection_container.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
+import 'features/bookings/presentation/bloc/active_booking_tracking_cubit.dart';
 import 'features/bookings/presentation/bloc/booking_bloc.dart';
 import 'features/map/presentation/bloc/map_bloc.dart';
 import 'features/providers/presentation/bloc/provider_filter_cubit.dart';
@@ -57,6 +58,10 @@ class _AppState extends State<App> {
         BlocProvider(create: (_) => sl<ProviderFilterCubit>()),
         BlocProvider(create: (_) => sl<MapBloc>()),
         BlocProvider(create: (_) => sl<BookingBloc>()),
+        BlocProvider(
+          create: (_) =>
+              sl<ActiveBookingTrackingCubit>()..load(),
+        ),
         BlocProvider(create: (_) => sl<ProfileBloc>()),
       ],
       child: BlocListener<AuthBloc, AuthState>(

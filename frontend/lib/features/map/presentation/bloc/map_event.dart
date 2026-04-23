@@ -33,6 +33,39 @@ class MapRefreshProviders extends MapEvent {
   List<Object?> get props => [latitude, longitude, radiusKm, categoryId];
 }
 
+/// Global text search. Switches the map into "global" fetch mode.
+class MapSearchSubmitted extends MapEvent {
+  final String query;
+
+  const MapSearchSubmitted(this.query);
+
+  @override
+  List<Object?> get props => [query];
+}
+
+/// Pass null to clear the category filter.
+class MapCategoryChanged extends MapEvent {
+  final String? categoryId;
+
+  const MapCategoryChanged(this.categoryId);
+
+  @override
+  List<Object?> get props => [categoryId];
+}
+
+class MapRadiusChanged extends MapEvent {
+  final double radiusKm;
+
+  const MapRadiusChanged(this.radiusKm);
+
+  @override
+  List<Object?> get props => [radiusKm];
+}
+
+class MapClearFilters extends MapEvent {
+  const MapClearFilters();
+}
+
 /// Received when a provider's location is updated via the LocationHub.
 class MapProviderLocationUpdated extends MapEvent {
   final String providerId;

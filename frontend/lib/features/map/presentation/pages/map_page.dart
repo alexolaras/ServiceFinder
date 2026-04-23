@@ -1,42 +1,85 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_maps_cluster_manager_2/google_maps_cluster_manager_2.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart'
+    hide Cluster, ClusterManager;
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/helpers/map_helper.dart';
+import '../../../../core/widgets/sf_chip.dart';
 import '../../../../core/widgets/sf_search_bar.dart';
+import '../../../bookings/presentation/bloc/active_booking_tracking_cubit.dart';
+import '../../../bookings/presentation/bloc/active_booking_tracking_state.dart';
 import '../../../providers/domain/entities/provider_entity.dart';
+import '../../../providers/presentation/pages/widgets/provider_card.dart';
+import '../../../service_categories/domain/entities/category_entity.dart';
+import '../../../service_categories/presentation/bloc/category_bloc.dart';
+import '../../../service_categories/presentation/bloc/category_state.dart';
 import '../bloc/map_bloc.dart';
 import '../bloc/map_event.dart';
 import '../bloc/map_state.dart';
+import '../utils/marker_icon_cache.dart';
+import '../utils/provider_cluster_item.dart';
+import '../utils/provider_marker_painter.dart';
 
 class MapPage extends StatefulWidget {
-  const MapPage({super.key});
+  final String? initialProviderId;
+
+  const MapPage({super.key, this.initialProviderId});
 
   @override
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
+class _MapPageState extends State<MapPage> {
   GoogleMapController? _mapController;
+  final Completer<GoogleMapController> _mapReady =
+      Completer<GoogleMapController>();
   ProviderEntity? _selectedProvider;
-  late AnimationController _pulseController;
   late final MapBloc _mapBloc;
+  final MarkerIconCache _iconCache = MarkerIconCache();
+  final TextEditingController _searchController = TextEditingController();
+  final DraggableScrollableController _sheetController =
+      DraggableScrollableController();
+  ScrollController? _sheetListController;
+
+  static const double _sheetMin = 0.07;
+  static const double _sheetMid = 0.42;
+  static const double _sheetMax = 0.9;
+
+  Set<Marker> _markers = {};
+  MapLoaded? _lastLoaded;
+  Set<String> _trackedProviderIds = const {};
+
+  // Clustering
+  late final ClusterManager<ProviderClusterItem> _clusterManager;
+  List<ProviderClusterItem> _clusterItems = [];
+  final Map<int, BitmapDescriptor> _clusterIconCache = {};
+
+  static const double _searchHereThresholdKm = 2.0;
+  LatLng? _cameraTarget;
+  bool _showSearchHere = false;
+  double? _radiusDraft;
+  Timer? _searchHereDebounce;
 
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    )..repeat();
     _mapBloc = context.read<MapBloc>();
+    _clusterManager = ClusterManager<ProviderClusterItem>(
+      const [],
+      _updateMarkersOnMap,
+      markerBuilder: _buildMarker,
+    );
     _mapBloc.add(const MapLoadRequested());
     _mapBloc.add(const MapLocationHubConnected());
   }
@@ -44,170 +87,370 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   @override
   void dispose() {
     _mapBloc.add(const MapLocationHubDisconnected());
-    _pulseController.dispose();
     _mapController?.dispose();
+    _searchController.dispose();
+    _sheetController.dispose();
+    _searchHereDebounce?.cancel();
     super.dispose();
   }
 
-  Future<Set<Marker>> _buildMarkers(MapLoaded state) async {
-    final markers = <Marker>{};
-    for (final provider in state.providers) {
-      final isSelected = _selectedProvider?.id == provider.id;
-      final icon = await _buildCircularMarker(
-        avatarUrl: provider.avatarUrl,
-        isAvailable: provider.isAvailable,
-        isSelected: isSelected,
-      );
-      markers.add(Marker(
-        markerId: MarkerId(provider.id),
-        position: LatLng(provider.latitude, provider.longitude),
-        icon: icon,
-        onTap: () => setState(() => _selectedProvider = provider),
-      ));
-    }
-    return markers;
+  void _updateMarkersOnMap(Set<Marker> markers) {
+    if (!mounted) return;
+    setState(() => _markers = markers);
   }
 
-  Future<BitmapDescriptor> _buildCircularMarker({
-    String? avatarUrl,
-    required bool isAvailable,
-    required bool isSelected,
-  }) async {
-    const double size = 96;
-    const double borderWidth = 4;
-    const double ringWidth = 3;
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    // Draw ring for selected state
-    if (isSelected) {
-      final ringPaint = Paint()
-        ..color = AppColors.amber.withValues(alpha: 0.35)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = ringWidth * 2;
-      canvas.drawCircle(
-        const Offset(size / 2, size / 2),
-        size / 2 - 2,
-        ringPaint,
+  Future<Marker> _buildMarker(Cluster<ProviderClusterItem> cluster) async {
+    if (!cluster.isMultiple) {
+      final provider = cluster.items.first.provider;
+      final icon = await _iconCache.iconFor(
+        provider,
+        isSelected: _selectedProvider?.id == provider.id,
+        isTracked: _trackedProviderIds.contains(provider.id),
+      );
+      return Marker(
+        markerId: MarkerId(provider.id),
+        position: cluster.location,
+        icon: icon,
+        onTap: () => _onMarkerTap(provider),
       );
     }
 
-    // Draw border circle
-    final borderPaint = Paint()
-      ..color = isAvailable ? AppColors.amber : AppColors.textSecondary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = borderWidth;
-    canvas.drawCircle(
-      const Offset(size / 2, size / 2),
-      size / 2 - borderWidth / 2 - (isSelected ? ringWidth * 2 + 2 : 0),
-      borderPaint,
+    final icon = await _getClusterIcon(cluster.count);
+    return Marker(
+      markerId: MarkerId(cluster.getId()),
+      position: cluster.location,
+      icon: icon,
+      onTap: () => _onClusterTap(cluster),
     );
+  }
 
-    // Draw background circle
-    final bgPaint = Paint()
-      ..color = AppColors.offWhite
-      ..style = PaintingStyle.fill;
-    final innerRadius =
-        size / 2 - borderWidth - (isSelected ? ringWidth * 2 + 2 : 0);
-    canvas.drawCircle(
-      const Offset(size / 2, size / 2),
-      innerRadius,
-      bgPaint,
-    );
+  Future<BitmapDescriptor> _getClusterIcon(int count) async {
+    final cached = _clusterIconCache[count];
+    if (cached != null) return cached;
+    final icon = await ProviderMarkerPainter.paintCluster(count);
+    _clusterIconCache[count] = icon;
+    return icon;
+  }
 
-    // Try to draw image
-    if (avatarUrl != null && avatarUrl.isNotEmpty) {
-      try {
-        final imageProvider = NetworkImage(avatarUrl);
-        final stream = imageProvider.resolve(ImageConfiguration.empty);
-        final imageCompleter = Completer<ui.Image?>();
-        late ImageStreamListener listener;
-        listener = ImageStreamListener(
-          (info, _) {
-            if (!imageCompleter.isCompleted) {
-              imageCompleter.complete(info.image);
-            }
-          },
-          onError: (e, _) {
-            if (!imageCompleter.isCompleted) {
-              imageCompleter.complete(null);
-            }
-          },
-        );
-        stream.addListener(listener);
-        final image = await imageCompleter.future
-            .timeout(const Duration(seconds: 3), onTimeout: () => null);
-        stream.removeListener(listener);
+  void _onClusterTap(Cluster<ProviderClusterItem> cluster) async {
+    final controller = _mapController;
+    if (controller == null) return;
+    final positions = cluster.items.map((i) => i.location).toList();
+    final bounds = MapHelper.boundsFor(positions);
+    if (bounds == null) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(cluster.location, AppConstants.defaultMapZoom),
+      );
+      return;
+    }
+    await controller.animateCamera(CameraUpdate.newLatLngBounds(bounds, 80));
+  }
 
-        if (image != null) {
-          final clipPath = Path()
-            ..addOval(Rect.fromCircle(
-              center: const Offset(size / 2, size / 2),
-              radius: innerRadius - 1,
-            ));
-          canvas.save();
-          canvas.clipPath(clipPath);
-          final src = Rect.fromLTWH(
-              0, 0, image.width.toDouble(), image.height.toDouble());
-          final dst = Rect.fromCircle(
-            center: const Offset(size / 2, size / 2),
-            radius: innerRadius - 1,
-          );
-          canvas.drawImageRect(image, src, dst, Paint());
-          canvas.restore();
+  Future<void> _onBlocStateChanged(MapState state) async {
+    if (state is! MapLoaded) return;
+    final previous = _lastLoaded;
+    _lastLoaded = state;
+
+    if (previous == null || previous.fetchCenter != state.fetchCenter) {
+      if (_showSearchHere) setState(() => _showSearchHere = false);
+    }
+
+    final query = state.filter.searchQuery ?? '';
+    if (_searchController.text != query) {
+      _searchController.text = query;
+    }
+
+    // Update cluster items; the cluster manager repaints markers automatically.
+    _clusterItems = state.providers.map(ProviderClusterItem.new).toList();
+    _clusterManager.setItems(_clusterItems);
+
+    if (previous == null) {
+      _checkLocationPermission();
+      final deepLinkId = widget.initialProviderId;
+      if (deepLinkId != null) {
+        final target = _findById(state.providers, deepLinkId);
+        if (target != null) {
+          setState(() => _selectedProvider = target);
+          await _animateToProvider(target);
+          await _expandSheetTo(_sheetMid);
+          _scrollSheetToProvider(target);
+          return;
         }
-      } catch (_) {
-        // fallback: draw initials
-        _drawInitials(canvas, avatarUrl, size, innerRadius);
+      }
+      await _fitInitialBounds(state);
+    } else {
+      // Follow the selected provider if its position changed via SignalR.
+      final sel = _selectedProvider;
+      if (sel != null) {
+        final updated = _findById(state.providers, sel.id);
+        if (updated != null &&
+            (updated.latitude != sel.latitude ||
+                updated.longitude != sel.longitude)) {
+          setState(() => _selectedProvider = updated);
+          _mapController?.animateCamera(
+            CameraUpdate.newLatLng(LatLng(updated.latitude, updated.longitude)),
+          );
+        }
+      }
+
+      // Auto-follow a moving tracked provider when nothing is explicitly selected.
+      if (_selectedProvider == null && _trackedProviderIds.isNotEmpty) {
+        for (final trackedId in _trackedProviderIds) {
+          final prev = _findById(previous.providers, trackedId);
+          final curr = _findById(state.providers, trackedId);
+          if (curr != null &&
+              prev != null &&
+              (curr.latitude != prev.latitude ||
+                  curr.longitude != prev.longitude)) {
+            _mapController?.animateCamera(
+              CameraUpdate.newLatLng(LatLng(curr.latitude, curr.longitude)),
+            );
+            break;
+          }
+        }
+      }
+
+      final prevIds = previous.providers.map((p) => p.id).toSet();
+      final currIds = state.providers.map((p) => p.id).toSet();
+      final providerSetChanged = prevIds.length != currIds.length ||
+          !prevIds.containsAll(currIds);
+      if (providerSetChanged && state.providers.isNotEmpty) {
+        await _fitToProviders(state.providers);
       }
     }
-
-    // Availability dot
-    const dotRadius = 8.0;
-    final dotX = size / 2 + innerRadius * math.cos(math.pi / 4);
-    final dotY = size / 2 + innerRadius * math.sin(math.pi / 4);
-    canvas.drawCircle(
-      Offset(dotX, dotY),
-      dotRadius,
-      Paint()..color = isAvailable ? AppColors.emerald : AppColors.textSecondary,
-    );
-    canvas.drawCircle(
-      Offset(dotX, dotY),
-      dotRadius,
-      Paint()
-        ..color = AppColors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-
-    final picture = recorder.endRecording();
-    final img = await picture.toImage(size.toInt(), size.toInt());
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
-    final bytes = byteData!.buffer.asUint8List();
-    return BitmapDescriptor.bytes(bytes);
   }
 
-  void _drawInitials(
-      Canvas canvas, String text, double size, double innerRadius) {
-    final initial = text.isNotEmpty ? text[0].toUpperCase() : '?';
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: initial,
-        style: TextStyle(
-          color: AppColors.navy,
-          fontSize: innerRadius * 0.8,
-          fontWeight: FontWeight.bold,
+  ProviderEntity? _findById(List<ProviderEntity> list, String id) {
+    for (final p in list) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  Future<void> _onMarkerTap(ProviderEntity provider) async {
+    setState(() => _selectedProvider = provider);
+    // Rebuild so the newly selected marker switches to the "selected" style.
+    _clusterManager.setItems(_clusterItems);
+    _scrollSheetToProvider(provider);
+    await _expandSheetTo(_sheetMid);
+  }
+
+  Future<void> _onMapTap() async {
+    if (_selectedProvider == null) return;
+    setState(() => _selectedProvider = null);
+    _clusterManager.setItems(_clusterItems);
+  }
+
+  Future<void> _fitInitialBounds(MapLoaded state) async {
+    final controller = await _mapReady.future;
+    if (!mounted) return;
+
+    final userPoint = LatLng(
+      state.userLocation.latitude,
+      state.userLocation.longitude,
+    );
+    final points = <LatLng>[
+      userPoint,
+      ...state.providers.map((p) => LatLng(p.latitude, p.longitude)),
+    ];
+
+    if (points.length == 1) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(userPoint, AppConstants.defaultMapZoom),
+      );
+      return;
+    }
+
+    final bounds = MapHelper.boundsFor(points);
+    if (bounds == null) return;
+    await controller.animateCamera(
+      CameraUpdate.newLatLngBounds(bounds, 80),
+    );
+  }
+
+  Future<void> _fitToProviders(List<ProviderEntity> providers) async {
+    final controller = _mapController;
+    if (controller == null || providers.isEmpty) return;
+    if (providers.length == 1) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(providers.first.latitude, providers.first.longitude),
+          AppConstants.defaultMapZoom,
         ),
+      );
+      return;
+    }
+    final bounds = MapHelper.boundsFor(
+      providers.map((p) => LatLng(p.latitude, p.longitude)).toList(),
+    );
+    if (bounds == null) return;
+    await controller.animateCamera(CameraUpdate.newLatLngBounds(bounds, 80));
+  }
+
+  void _onMapCreated(GoogleMapController controller) {
+    _mapController = controller;
+    if (!_mapReady.isCompleted) _mapReady.complete(controller);
+    _clusterManager.setMapId(controller.mapId);
+  }
+
+  Future<void> _animateToProvider(ProviderEntity provider) async {
+    final controller = _mapController;
+    if (controller == null) return;
+    await controller.animateCamera(
+      CameraUpdate.newLatLngZoom(
+        LatLng(provider.latitude, provider.longitude),
+        AppConstants.defaultMapZoom,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    textPainter.paint(
-      canvas,
-      Offset(
-        size / 2 - textPainter.width / 2,
-        size / 2 - textPainter.height / 2,
-      ),
+    );
+  }
+
+  void _scrollSheetToProvider(ProviderEntity provider) {
+    final loaded = _lastLoaded;
+    final controller = _sheetListController;
+    if (loaded == null || controller == null || !controller.hasClients) {
+      return;
+    }
+    final index = loaded.providers.indexWhere((p) => p.id == provider.id);
+    if (index < 0) return;
+    // Rough item extent: 160 card + 12 separator.
+    const itemExtent = 172.0;
+    final target = (index * itemExtent)
+        .clamp(0.0, controller.position.maxScrollExtent);
+    controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Future<void> _expandSheetTo(double size) async {
+    if (!_sheetController.isAttached) return;
+    if (_sheetController.size >= size - 0.01) return;
+    await _sheetController.animateTo(
+      size,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _onSearchSubmitted(String query) {
+    final trimmed = query.trim();
+    _mapBloc.add(MapSearchSubmitted(trimmed));
+  }
+
+  void _onClearSearch() {
+    _searchController.clear();
+    _mapBloc.add(const MapSearchSubmitted(''));
+  }
+
+  void _onCategoryTap(String? categoryId) {
+    _mapBloc.add(MapCategoryChanged(categoryId));
+  }
+
+  void _onCameraMove(CameraPosition position) {
+    _cameraTarget = position.target;
+    _clusterManager.onCameraMove(position);
+  }
+
+  void _onCameraIdle() {
+    _clusterManager.updateMap();
+    _searchHereDebounce?.cancel();
+    _searchHereDebounce = Timer(
+      const Duration(milliseconds: 500),
+      _evaluateSearchHere,
+    );
+  }
+
+  void _evaluateSearchHere() {
+    final loaded = _lastLoaded;
+    final target = _cameraTarget;
+    if (loaded == null || target == null) return;
+    if (loaded.filter.isGlobalSearch) {
+      if (_showSearchHere) setState(() => _showSearchHere = false);
+      return;
+    }
+    final distanceKm = MapHelper.haversineKm(loaded.fetchCenter, target);
+    final shouldShow = distanceKm > _searchHereThresholdKm;
+    if (shouldShow != _showSearchHere) {
+      setState(() => _showSearchHere = shouldShow);
+    }
+  }
+
+  void _onSearchThisArea() {
+    final loaded = _lastLoaded;
+    final target = _cameraTarget;
+    if (loaded == null || target == null) return;
+    _mapBloc.add(MapRefreshProviders(
+      latitude: target.latitude,
+      longitude: target.longitude,
+      radiusKm: loaded.filter.radiusKm,
+      categoryId: loaded.filter.categoryId,
+    ));
+  }
+
+  void _onRadiusDrag(double km) {
+    setState(() => _radiusDraft = km);
+  }
+
+  void _onRadiusCommit(double km) {
+    setState(() => _radiusDraft = null);
+    _mapBloc.add(MapRadiusChanged(km));
+  }
+
+  Future<void> _checkLocationPermission() async {
+    final permission = await Geolocator.checkPermission();
+    if (!mounted) return;
+    if (permission == LocationPermission.deniedForever) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Location access is permanently denied.'),
+          action: SnackBarAction(
+            label: 'Open Settings',
+            onPressed: Geolocator.openAppSettings,
+          ),
+          duration: Duration(seconds: 15),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onDirections(ProviderEntity provider) async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1'
+      '&destination=${provider.latitude},${provider.longitude}'
+      '&travelmode=driving',
+    );
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+        mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open Maps.')),
+      );
+    }
+  }
+
+  void _onProviderCardTap(ProviderEntity provider) {
+    final previous = _selectedProvider;
+    setState(() => _selectedProvider = provider);
+    if (previous?.id != provider.id) {
+      _clusterManager.setItems(_clusterItems);
+    }
+    _animateToProvider(provider);
+    context.goNamed(
+      RouteNames.providerDetail,
+      pathParameters: {'providerId': provider.id},
+    );
+  }
+
+  void _onBook(ProviderEntity provider) {
+    context.goNamed(
+      RouteNames.bookingForm,
+      queryParameters: {'providerId': provider.id},
+      extra: <String, Object?>{
+        'providerName': provider.name,
+        'providerRating': provider.rating,
+        'availability': provider.availability,
+        'services': provider.services,
+      },
     );
   }
 
@@ -215,229 +458,357 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.offWhite,
-      body: BlocListener<MapBloc, MapState>(
-        listenWhen: (previous, current) {
-          // Animate camera when the selected provider's location changes.
-          if (_selectedProvider == null) return false;
-          if (previous is! MapLoaded || current is! MapLoaded) return false;
-          final prev = previous.providers
-              .where((p) => p.id == _selectedProvider!.id)
-              .firstOrNull;
-          final curr = current.providers
-              .where((p) => p.id == _selectedProvider!.id)
-              .firstOrNull;
-          if (prev == null || curr == null) return false;
-          return prev.latitude != curr.latitude ||
-              prev.longitude != curr.longitude;
-        },
-        listener: (context, state) {
-          if (state is MapLoaded && _selectedProvider != null) {
-            final updated = state.providers
-                .where((p) => p.id == _selectedProvider!.id)
-                .firstOrNull;
-            if (updated != null) {
-              setState(() => _selectedProvider = updated);
-              _mapController?.animateCamera(
-                CameraUpdate.newLatLng(
-                  LatLng(updated.latitude, updated.longitude),
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<MapBloc, MapState>(
+            listenWhen: (_, curr) => curr is MapLoaded,
+            listener: (_, state) => _onBlocStateChanged(state),
+          ),
+          BlocListener<ActiveBookingTrackingCubit, ActiveBookingTrackingState>(
+            listener: (_, trackState) {
+              setState(
+                  () => _trackedProviderIds = trackState.trackedProviderIds);
+              // Repaint markers so tracked providers get the distinct style.
+              _clusterManager.setItems(_clusterItems);
+            },
+          ),
+        ],
+        child: BlocBuilder<MapBloc, MapState>(
+          builder: (context, state) {
+            if (state is MapLoading || state is MapInitial) {
+              return const Center(
+                child: CircularProgressIndicator(color: AppColors.amber),
+              );
+            }
+            if (state is MapError) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(state.message, style: AppTextStyles.bodyMedium),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () => context
+                          .read<MapBloc>()
+                          .add(const MapLoadRequested()),
+                      child: const Text('Retry'),
+                    ),
+                  ],
                 ),
               );
             }
-          }
-        },
-        child: BlocBuilder<MapBloc, MapState>(
-          builder: (context, state) {
-          if (state is MapLoading) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.amber),
-            );
-          }
-          if (state is MapError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+            if (state is MapLoaded) {
+              final displayRadiusKm = _radiusDraft ?? state.filter.radiusKm;
+              return Stack(
                 children: [
-                  Text(state.message, style: AppTextStyles.bodyMedium),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () =>
-                        context.read<MapBloc>().add(const MapLoadRequested()),
-                    child: const Text('Retry'),
+                  GoogleMap(
+                    initialCameraPosition: MapHelper.cameraFor(
+                      lat: state.userLocation.latitude,
+                      lng: state.userLocation.longitude,
+                    ),
+                    myLocationEnabled: true,
+                    myLocationButtonEnabled: true,
+                    zoomControlsEnabled: true,
+                    markers: _markers,
+                    circles: state.filter.isGlobalSearch
+                        ? const <Circle>{}
+                        : {
+                            Circle(
+                              circleId: const CircleId('search_radius'),
+                              center: state.fetchCenter,
+                              radius: displayRadiusKm * 1000,
+                              strokeWidth: 2,
+                              strokeColor:
+                                  AppColors.amber.withValues(alpha: 0.9),
+                              fillColor:
+                                  AppColors.amber.withValues(alpha: 0.10),
+                            ),
+                          },
+                    onMapCreated: _onMapCreated,
+                    onTap: (_) => _onMapTap(),
+                    onCameraMove: _onCameraMove,
+                    onCameraIdle: _onCameraIdle,
+                    // Bottom padding so "my location" button sits above the
+                    // peek of the draggable sheet.
+                    padding: EdgeInsets.only(
+                      bottom:
+                          MediaQuery.of(context).size.height * _sheetMin + 8,
+                    ),
+                  ),
+
+                  // ── Floating Search + Category chips + Radius ─
+                  _SearchAndFilters(
+                    searchController: _searchController,
+                    filterCategoryId: state.filter.categoryId,
+                    radiusKm: displayRadiusKm,
+                    showRadius: !state.filter.isGlobalSearch,
+                    onSubmitted: _onSearchSubmitted,
+                    onClear: _onClearSearch,
+                    onCategoryTap: _onCategoryTap,
+                    onRadiusChanged: _onRadiusDrag,
+                    onRadiusCommitted: _onRadiusCommit,
+                  ),
+
+                  // ── "Search this area" pill ───────────────────
+                  _SearchHereBanner(
+                    visible: _showSearchHere,
+                    onTap: _onSearchThisArea,
+                  ),
+
+                  // ── Draggable Provider Sheet ──────────────────
+                  DraggableScrollableSheet(
+                    controller: _sheetController,
+                    initialChildSize: _sheetMin,
+                    minChildSize: _sheetMin,
+                    maxChildSize: _sheetMax,
+                    snap: true,
+                    snapSizes: const [_sheetMin, _sheetMid, _sheetMax],
+                    builder: (context, scrollController) {
+                      _sheetListController = scrollController;
+                      return _ProviderSheet(
+                        providers: state.providers,
+                        selectedId: _selectedProvider?.id,
+                        innerScrollController: scrollController,
+                        onProviderTap: _onProviderCardTap,
+                        onBook: _onBook,
+                        onDirections: _onDirections,
+                      );
+                    },
                   ),
                 ],
-              ),
-            );
-          }
-          if (state is MapLoaded) {
-            return Stack(
-              children: [
-                // ── Map ──────────────────────────────────────
-                FutureBuilder<Set<Marker>>(
-                  future: _buildMarkers(state),
-                  builder: (context, snapshot) {
-                    return GoogleMap(
-                      initialCameraPosition: MapHelper.cameraFor(
-                        lat: state.userLocation.latitude,
-                        lng: state.userLocation.longitude,
-                      ),
-                      myLocationEnabled: false,
-                      myLocationButtonEnabled: false,
-                      zoomControlsEnabled: false,
-                      markers: snapshot.data ?? {},
-                      onMapCreated: (controller) =>
-                          _mapController = controller,
-                      onTap: (_) =>
-                          setState(() => _selectedProvider = null),
-                    );
-                  },
-                ),
-
-                // ── My Location Pulse ─────────────────────────
-                _MyLocationPulse(controller: _pulseController),
-
-                // ── Floating Search Bar ───────────────────────
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + AppSpacing.lg,
-                  left: AppSpacing.xxl,
-                  right: AppSpacing.xxl,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white.withValues(alpha: 0.95),
-                      borderRadius:
-                          BorderRadius.circular(AppRadius.full),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: SfSearchBar(
-                      hint: 'Search this area...',
-                      onFilterTap: () {},
-                    ),
-                  ),
-                ),
-
-                // ── List Toggle FAB ───────────────────────────
-                Positioned(
-                  bottom: _selectedProvider != null ? 220 : AppSpacing.xxl,
-                  right: AppSpacing.xxl,
-                  child: GestureDetector(
-                    onTap: () {},
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: AppColors.amber,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.amber.withValues(alpha: 0.4),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(Icons.list_rounded,
-                          color: AppColors.white, size: 24),
-                    ),
-                  ),
-                ),
-
-                // ── Provider Peek Card ────────────────────────
-                if (_selectedProvider != null)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: _ProviderPeekCard(
-                      provider: _selectedProvider!,
-                      onClose: () =>
-                          setState(() => _selectedProvider = null),
-                    )
-                        .animate()
-                        .slideY(
-                          begin: 1,
-                          end: 0,
-                          duration: 300.ms,
-                          curve: Curves.easeOutCubic,
-                        ),
-                  ),
-              ],
-            );
-          }
-          return const SizedBox.shrink();
-        },
+              );
+            }
+            return const SizedBox.shrink();
+          },
         ),
       ),
     );
   }
 }
 
-// ── My Location Pulsing Indicator ────────────────────────────────────────────
+// ── Search + Category Chips (overlay) ────────────────────────────────────────
 
-class _MyLocationPulse extends StatelessWidget {
-  final AnimationController controller;
+class _SearchAndFilters extends StatelessWidget {
+  final TextEditingController searchController;
+  final String? filterCategoryId;
+  final double radiusKm;
+  final bool showRadius;
+  final ValueChanged<String> onSubmitted;
+  final VoidCallback onClear;
+  final ValueChanged<String?> onCategoryTap;
+  final ValueChanged<double> onRadiusChanged;
+  final ValueChanged<double> onRadiusCommitted;
 
-  const _MyLocationPulse({required this.controller});
+  const _SearchAndFilters({
+    required this.searchController,
+    required this.filterCategoryId,
+    required this.radiusKm,
+    required this.showRadius,
+    required this.onSubmitted,
+    required this.onClear,
+    required this.onCategoryTap,
+    required this.onRadiusChanged,
+    required this.onRadiusCommitted,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      top: 0,
+      top: MediaQuery.of(context).padding.top + AppSpacing.lg,
+      left: AppSpacing.xxl,
+      right: AppSpacing.xxl,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.white.withValues(alpha: 0.95),
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: SfSearchBar(
+              controller: searchController,
+              hint: 'Search providers...',
+              onSubmitted: onSubmitted,
+              onClear: onClear,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _CategoryChipRow(
+            selectedId: filterCategoryId,
+            onTap: onCategoryTap,
+          ),
+          if (showRadius) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _RadiusSlider(
+              radiusKm: radiusKm,
+              onChanged: onRadiusChanged,
+              onChangeEnd: onRadiusCommitted,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Log-scale slider for the search radius (0.5 – 50 km).
+class _RadiusSlider extends StatelessWidget {
+  static const double _minKm = 0.5;
+  static const double _maxKm = 50.0;
+
+  final double radiusKm;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double> onChangeEnd;
+
+  const _RadiusSlider({
+    required this.radiusKm,
+    required this.onChanged,
+    required this.onChangeEnd,
+  });
+
+  double _kmToSlider(double km) {
+    final clamped = km.clamp(_minKm, _maxKm);
+    final lnMin = math.log(_minKm);
+    final lnMax = math.log(_maxKm);
+    return (math.log(clamped) - lnMin) / (lnMax - lnMin);
+  }
+
+  double _sliderToKm(double v) {
+    final lnMin = math.log(_minKm);
+    final lnMax = math.log(_maxKm);
+    return math.exp(lnMin + v * (lnMax - lnMin));
+  }
+
+  String _fmt(double km) {
+    if (km < 1) return '${(km * 1000).round()} m';
+    if (km < 10) return '${km.toStringAsFixed(1)} km';
+    return '${km.round()} km';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.radar_rounded,
+              size: 18, color: AppColors.textSecondary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: AppColors.amber,
+                thumbColor: AppColors.amber,
+                overlayColor: AppColors.amber.withValues(alpha: 0.2),
+                trackHeight: 3,
+              ),
+              child: Slider(
+                value: _kmToSlider(radiusKm),
+                onChanged: (v) => onChanged(_sliderToKm(v)),
+                onChangeEnd: (v) => onChangeEnd(_sliderToKm(v)),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 52,
+            child: Text(
+              _fmt(radiusKm),
+              textAlign: TextAlign.end,
+              style: AppTextStyles.labelSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Animated "Search this area" pill shown when the camera drifts away from the
+/// coordinate that seeded the current result set.
+class _SearchHereBanner extends StatelessWidget {
+  final bool visible;
+  final VoidCallback onTap;
+
+  const _SearchHereBanner({required this.visible, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
       left: 0,
       right: 0,
-      bottom: 0,
+      bottom: MediaQuery.of(context).size.height * 0.14 + AppSpacing.md,
       child: IgnorePointer(
-        child: Center(
-          child: AnimatedBuilder(
-            animation: controller,
-            builder: (context, child) {
-              final scale = 1.0 + controller.value;
-              final opacity = (1.0 - controller.value).clamp(0.0, 1.0);
-              return SizedBox(
-                width: 48,
-                height: 48,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Pulsing ring
-                    Transform.scale(
-                      scale: scale,
-                      child: Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: AppColors.navy.withValues(alpha: opacity * 0.3),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+        ignoring: !visible,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 200),
+          child: AnimatedSlide(
+            offset: visible ? Offset.zero : const Offset(0, 0.4),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: Center(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                  onTap: onTap,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                      vertical: AppSpacing.sm,
                     ),
-                    // Navy dot
-                    Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: AppColors.navy,
-                        shape: BoxShape.circle,
-                        border: Border.all(
+                    decoration: BoxDecoration(
+                      color: AppColors.amber,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.20),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.refresh_rounded,
+                          size: 18,
                           color: AppColors.white,
-                          width: 3,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.navy.withValues(alpha: 0.4),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          'Search this area',
+                          style: AppTextStyles.labelMedium
+                              .copyWith(color: AppColors.white),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ),
       ),
@@ -445,21 +816,76 @@ class _MyLocationPulse extends StatelessWidget {
   }
 }
 
-// ── Provider Peek Card ────────────────────────────────────────────────────────
+class _CategoryChipRow extends StatelessWidget {
+  final String? selectedId;
+  final ValueChanged<String?> onTap;
 
-class _ProviderPeekCard extends StatelessWidget {
-  final ProviderEntity provider;
-  final VoidCallback onClose;
+  const _CategoryChipRow({required this.selectedId, required this.onTap});
 
-  const _ProviderPeekCard({required this.provider, required this.onClose});
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<CategoryBloc, CategoryState>(
+      builder: (context, state) {
+        if (state is! CategoryLoaded || state.categories.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final categories = state.categories;
+        return SizedBox(
+          height: 40,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            itemCount: categories.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return SfChip(
+                  label: 'All',
+                  isActive: selectedId == null,
+                  onTap: () => onTap(null),
+                );
+              }
+              final CategoryEntity cat = categories[index - 1];
+              return SfChip(
+                label: cat.name,
+                isActive: selectedId == cat.id,
+                onTap: () => onTap(selectedId == cat.id ? null : cat.id),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ── Draggable Provider Sheet ─────────────────────────────────────────────────
+
+class _ProviderSheet extends StatelessWidget {
+  final List<ProviderEntity> providers;
+  final String? selectedId;
+  final ScrollController innerScrollController;
+  final ValueChanged<ProviderEntity> onProviderTap;
+  final ValueChanged<ProviderEntity> onBook;
+  final ValueChanged<ProviderEntity> onDirections;
+
+  const _ProviderSheet({
+    required this.providers,
+    required this.selectedId,
+    required this.innerScrollController,
+    required this.onProviderTap,
+    required this.onBook,
+    required this.onDirections,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xl),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.15),
@@ -468,172 +894,108 @@ class _ProviderPeekCard extends StatelessWidget {
           ),
         ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xxl,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-            AppSpacing.xxl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Drag handle
-              Container(
-                width: 48,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.disabled.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(2),
-                ),
+      child: Column(
+        children: [
+          // Drag handle
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 6),
+            child: Container(
+              width: 48,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.disabled.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(2),
               ),
-              const SizedBox(height: AppSpacing.xxl),
-
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Avatar (80×80)
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: provider.isAvailable
-                                ? AppColors.amber
-                                : AppColors.textSecondary,
-                            width: 3,
-                          ),
+            ),
+          ),
+          // Header
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xxl,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '${providers.length} providers',
+                  style: AppTextStyles.titleSmall,
+                ),
+                const Spacer(),
+                const Icon(
+                  Icons.list_rounded,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: providers.isEmpty
+                ? _EmptyResults(scrollController: innerScrollController)
+                : CustomScrollView(
+                    controller: innerScrollController,
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.xxl,
+                          AppSpacing.sm,
+                          AppSpacing.xxl,
+                          AppSpacing.xxxl,
                         ),
-                        child: ClipOval(
-                          child: provider.avatarUrl != null
-                              ? Image.network(
-                                  provider.avatarUrl!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, e, _) =>
-                                      _AvatarFallback(name: provider.name),
-                                )
-                              : _AvatarFallback(name: provider.name),
-                        ),
-                      ),
-                      // Availability dot
-                      Positioned(
-                        bottom: 2,
-                        right: 2,
-                        child: Container(
-                          width: 18,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            color: provider.isAvailable
-                                ? AppColors.emerald
-                                : AppColors.textSecondary,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: AppColors.white, width: 2.5),
-                          ),
+                        sliver: SliverList.separated(
+                          itemCount: providers.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: AppSpacing.md),
+                          itemBuilder: (context, index) {
+                            final p = providers[index];
+                            final isSelected = p.id == selectedId;
+                            return DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.lg),
+                                border: isSelected
+                                    ? Border.all(
+                                        color: AppColors.amber,
+                                        width: 2,
+                                      )
+                                    : null,
+                              ),
+                              child: ProviderCard(
+                                provider: p,
+                                onTap: () => onProviderTap(p),
+                                onBook: () => onBook(p),
+                                onDirections: () => onDirections(p),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(width: AppSpacing.lg),
-
-                  // Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(provider.name,
-                            style: AppTextStyles.titleMedium),
-                        if (provider.specialty != null) ...[
-                          const SizedBox(height: 2),
-                          Text(provider.specialty!,
-                              style: AppTextStyles.bodySmall),
-                        ],
-                        const SizedBox(height: AppSpacing.sm),
-
-                        // Rating + Distance row
-                        Row(
-                          children: [
-                            const Icon(Icons.star_rounded,
-                                color: AppColors.amber, size: 16),
-                            const SizedBox(width: 4),
-                            Text(
-                              provider.rating.toStringAsFixed(1),
-                              style: AppTextStyles.titleSmall,
-                            ),
-                            Text(
-                              ' (${provider.reviewCount})',
-                              style: AppTextStyles.bodySmall,
-                            ),
-                            if (provider.distanceKm != null) ...[
-                              const SizedBox(width: AppSpacing.md),
-                              const Icon(Icons.location_on_rounded,
-                                  color: AppColors.textSecondary,
-                                  size: 14),
-                              const SizedBox(width: 2),
-                              Text(
-                                '${provider.distanceKm!.toStringAsFixed(1)} km',
-                                style: AppTextStyles.bodySmall,
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-
-                        // View Profile button
-                        SizedBox(
-                          width: double.infinity,
-                          height: 40,
-                          child: ElevatedButton(
-                            onPressed: () {},
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.amber,
-                              foregroundColor: AppColors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                    AppRadius.full),
-                              ),
-                            ),
-                            child: Text(
-                              'View Profile',
-                              style: AppTextStyles.labelLarge,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-class _AvatarFallback extends StatelessWidget {
-  final String name;
-  const _AvatarFallback({required this.name});
+class _EmptyResults extends StatelessWidget {
+  final ScrollController scrollController;
+  const _EmptyResults({required this.scrollController});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.amber.withValues(alpha: 0.15),
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: AppTextStyles.titleMedium
-              .copyWith(color: AppColors.amber),
+    return ListView(
+      controller: scrollController,
+      children: [
+        const SizedBox(height: AppSpacing.xxxl),
+        Center(
+          child: Text(
+            'No providers match your filters.',
+            style: AppTextStyles.bodyMedium,
+          ),
         ),
-      ),
+      ],
     );
   }
 }

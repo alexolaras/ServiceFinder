@@ -12,13 +12,34 @@ class ProviderCard extends StatelessWidget {
   final ProviderEntity provider;
   final VoidCallback onTap;
   final VoidCallback? onBook;
+  final VoidCallback? onViewOnMap;
+  final VoidCallback? onDirections;
 
   const ProviderCard({
     super.key,
     required this.provider,
     required this.onTap,
     this.onBook,
+    this.onViewOnMap,
+    this.onDirections,
   });
+
+  Widget _buildActionRow() {
+    final divider = Container(width: 1, height: 32, color: Colors.grey.shade100);
+    final bookBtn = _BookNowButton(onPressed: onBook ?? onTap);
+
+    if (onViewOnMap == null && onDirections == null) return bookBtn;
+
+    return Row(
+      children: [
+        if (onViewOnMap != null) _MapIconButton(onPressed: onViewOnMap!),
+        if (onViewOnMap != null && onDirections != null) divider,
+        if (onDirections != null) _DirectionsIconButton(onPressed: onDirections!),
+        divider,
+        Expanded(child: bookBtn),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,17 +119,49 @@ class ProviderCard extends StatelessWidget {
               ),
             ),
 
-            // ── Separator + Book Now ──
+            // ── Separator + Actions ──
             Container(
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(color: Colors.grey.shade100, width: 1),
                 ),
               ),
-              child: _BookNowButton(onPressed: onBook ?? onTap),
+              child: _buildActionRow(),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MapIconButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _MapIconButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onPressed,
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Icon(Icons.map_rounded, size: 18, color: AppColors.amber),
+      ),
+    );
+  }
+}
+
+class _DirectionsIconButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _DirectionsIconButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onPressed,
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Icon(Icons.directions_rounded, size: 18, color: AppColors.amber),
       ),
     );
   }
