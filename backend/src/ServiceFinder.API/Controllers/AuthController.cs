@@ -44,4 +44,34 @@ public class AuthController : ControllerBase
         await _mediator.Send(new LogoutCommand(), ct);
         return NoContent();
     }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordCommand command, CancellationToken ct)
+    {
+        await _mediator.Send(command, ct);
+        return NoContent();
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand command, CancellationToken ct)
+    {
+        await _mediator.Send(command, ct);
+        return NoContent();
+    }
+
+    // Email clients block custom URI schemes (servicefinder://) in anchor hrefs.
+    // This endpoint is the link target in the email; the browser follows it and the
+    // OS handles the resulting servicefinder:// redirect correctly.
+    [HttpGet("password-reset-redirect")]
+    [AllowAnonymous]
+    public IActionResult PasswordResetRedirect([FromQuery] string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return BadRequest();
+
+        var deepLink = $"servicefinder://reset?token={Uri.EscapeDataString(token)}";
+        return Redirect(deepLink);
+    }
 }

@@ -14,6 +14,8 @@ public class User : BaseEntity
     public UserRole Role { get; private set; } = UserRole.Customer;
     public string? RefreshToken { get; private set; }
     public DateTime? RefreshTokenExpiryTime { get; private set; }
+    public string? PasswordResetTokenHash { get; private set; }
+    public DateTime? PasswordResetExpiry { get; private set; }
 
     // Navigation properties
     public ICollection<Booking> Bookings { get; private set; } = [];
@@ -50,6 +52,28 @@ public class User : BaseEntity
     {
         RefreshToken = null;
         RefreshTokenExpiryTime = null;
+    }
+
+    public void SetPasswordResetToken(string tokenHash, DateTime expiry)
+    {
+        PasswordResetTokenHash = tokenHash;
+        PasswordResetExpiry = expiry;
+    }
+
+    public void ClearPasswordResetToken()
+    {
+        PasswordResetTokenHash = null;
+        PasswordResetExpiry = null;
+    }
+
+    // Enforces the invariant: a successful reset always invalidates the reset token
+    // and the refresh token atomically, preventing session continuity after compromise.
+    public void ResetPassword(string newPasswordHash)
+    {
+        PasswordHash = newPasswordHash;
+        ClearPasswordResetToken();
+        RevokeRefreshToken();
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void SetRole(UserRole role)

@@ -9,6 +9,8 @@ import 'package:servicefinder/features/auth/domain/usecases/get_cached_user_usec
 import 'package:servicefinder/features/auth/domain/usecases/login_usecase.dart';
 import 'package:servicefinder/features/auth/domain/usecases/logout_usecase.dart';
 import 'package:servicefinder/features/auth/domain/usecases/register_usecase.dart';
+import 'package:servicefinder/features/auth/domain/usecases/forgot_password_usecase.dart';
+import 'package:servicefinder/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:servicefinder/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:servicefinder/features/auth/presentation/bloc/auth_event.dart';
 import 'package:servicefinder/features/auth/presentation/bloc/auth_state.dart';
@@ -21,11 +23,17 @@ class MockLogoutUseCase extends Mock implements LogoutUseCase {}
 
 class MockGetCachedUserUseCase extends Mock implements GetCachedUserUseCase {}
 
+class MockForgotPasswordUseCase extends Mock implements ForgotPasswordUseCase {}
+
+class MockResetPasswordUseCase extends Mock implements ResetPasswordUseCase {}
+
 void main() {
   late MockLoginUseCase mockLogin;
   late MockRegisterUseCase mockRegister;
   late MockLogoutUseCase mockLogout;
   late MockGetCachedUserUseCase mockGetCachedUser;
+  late MockForgotPasswordUseCase mockForgotPassword;
+  late MockResetPasswordUseCase mockResetPassword;
   late AuthBloc bloc;
 
   setUp(() {
@@ -33,11 +41,15 @@ void main() {
     mockRegister = MockRegisterUseCase();
     mockLogout = MockLogoutUseCase();
     mockGetCachedUser = MockGetCachedUserUseCase();
+    mockForgotPassword = MockForgotPasswordUseCase();
+    mockResetPassword = MockResetPasswordUseCase();
     bloc = AuthBloc(
       loginUseCase: mockLogin,
       registerUseCase: mockRegister,
       logoutUseCase: mockLogout,
       getCachedUserUseCase: mockGetCachedUser,
+      forgotPasswordUseCase: mockForgotPassword,
+      resetPasswordUseCase: mockResetPassword,
     );
   });
 
@@ -46,6 +58,9 @@ void main() {
     registerFallbackValue(
         const RegisterParams(name: '', email: '', password: ''));
     registerFallbackValue(const NoParams());
+    registerFallbackValue(const ForgotPasswordParams(email: ''));
+    registerFallbackValue(
+        const ResetPasswordParams(token: '', newPassword: ''));
   });
 
   tearDown(() => bloc.close());
@@ -85,6 +100,117 @@ void main() {
       expect: () => [
         const AuthLoading(),
         const AuthError(message: 'Invalid'),
+      ],
+    );
+  });
+
+  group('AuthForgotPasswordRequested', () {
+    blocTest<AuthBloc, AuthState>(
+      'emits [Loading, ForgotPasswordEmailSent] on success',
+      build: () {
+        when(() => mockForgotPassword(any()))
+            .thenAnswer((_) async => Right<Failure, void>(null));
+        return bloc;
+      },
+      act: (b) => b.add(
+        const AuthForgotPasswordRequested(email: 'user@test.com'),
+      ),
+      expect: () => [
+        const AuthLoading(),
+        const AuthForgotPasswordEmailSent(),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'emits [Loading, Error] on failure',
+      build: () {
+        when(() => mockForgotPassword(any())).thenAnswer(
+          (_) async =>
+              const Left(ServerFailure(message: 'Something went wrong')),
+        );
+        return bloc;
+      },
+      act: (b) => b.add(
+        const AuthForgotPasswordRequested(email: 'user@test.com'),
+      ),
+      expect: () => [
+        const AuthLoading(),
+        const AuthError(message: 'Something went wrong'),
+      ],
+    );
+  });
+
+  group('AuthResetPasswordRequested', () {
+    blocTest<AuthBloc, AuthState>(
+      'emits [Loading, PasswordResetSuccess] on success',
+      build: () {
+        when(() => mockResetPassword(any()))
+            .thenAnswer((_) async => Right<Failure, void>(null));
+        return bloc;
+      },
+      act: (b) => b.add(
+        const AuthResetPasswordRequested(
+          token: 'valid-token-abc',
+          newPassword: 'newPass123',
+        ),
+      ),
+      expect: () => [
+        const AuthLoading(),
+        const AuthPasswordResetSuccess(),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'emits [Loading, Error] on failure',
+      build: () {
+        when(() => mockResetPassword(any())).thenAnswer(
+          (_) async =>
+              const Left(ServerFailure(message: 'Invalid or expired reset link.')),
+        );
+        return bloc;
+      },
+      act: (b) => b.add(
+        const AuthResetPasswordRequested(
+          token: 'bad-token',
+          newPassword: 'newPass123',
+        ),
+      ),
+      expect: () => [
+        const AuthLoading(),
+        const AuthError(message: 'Invalid or expired reset link.'),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'emits [Loading, Error] with validation errors on 422 response',
+      build: () {
+        when(() => mockResetPassword(any())).thenAnswer(
+          (_) async => const Left(
+            ServerFailure(
+              message: 'Validation failed',
+              statusCode: 422,
+              validationErrors: {
+                'NewPassword': ['Password must be at least 6 characters.'],
+              },
+            ),
+          ),
+        );
+        return bloc;
+      },
+      act: (b) => b.add(
+        const AuthResetPasswordRequested(
+          token: 'valid-token',
+          newPassword: 'ab',
+        ),
+      ),
+      expect: () => [
+        const AuthLoading(),
+        const AuthError(
+          message: 'Validation failed',
+          validationErrors: {
+            'NewPassword': ['Password must be at least 6 characters.'],
+          },
+        ),
       ],
     );
   });

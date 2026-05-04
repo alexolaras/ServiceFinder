@@ -47,6 +47,19 @@
 			</array>
 		</dict>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>servicefinder</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>servicefinder</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ServiceFinder needs your location to show nearby service providers.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

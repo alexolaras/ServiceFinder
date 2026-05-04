@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using ServiceFinder.Application.Auth.Settings;
 using ServiceFinder.Application.Common.Interfaces;
 using ServiceFinder.Domain.Repositories;
 using ServiceFinder.Infrastructure.Persistence;
@@ -37,6 +38,9 @@ public static class DependencyInjection
         // Services
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.Configure<EmailSettings>(configuration.GetSection("Email"));
+        services.Configure<PasswordResetSettings>(configuration.GetSection("PasswordReset"));
+        services.AddScoped<IEmailService, SmtpEmailService>();
 
         // Authentication
         var jwtKey = configuration["JwtSettings:SecretKey"];

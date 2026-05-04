@@ -33,8 +33,13 @@ import '../utils/provider_marker_painter.dart';
 
 class MapPage extends StatefulWidget {
   final String? initialProviderId;
+  final ProviderEntity? initialProvider;
 
-  const MapPage({super.key, this.initialProviderId});
+  const MapPage({
+    super.key,
+    this.initialProviderId,
+    this.initialProvider,
+  });
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -59,6 +64,9 @@ class _MapPageState extends State<MapPage> {
   Set<Marker> _markers = {};
   MapLoaded? _lastLoaded;
   Set<String> _trackedProviderIds = const {};
+  double _sheetSize = _sheetMin;
+  String? _pendingFocusId;
+  bool _pendingFocusRefreshAttempted = false;
 
   // Clustering
   late final ClusterManager<ProviderClusterItem> _clusterManager;
@@ -79,9 +87,24 @@ class _MapPageState extends State<MapPage> {
       const [],
       _updateMarkersOnMap,
       markerBuilder: _buildMarker,
+      stopClusteringZoom: 13.0,
     );
+    _pendingFocusId = widget.initialProviderId;
     _mapBloc.add(const MapLoadRequested());
     _mapBloc.add(const MapLocationHubConnected());
+    _sheetController.addListener(_onSheetSizeChanged);
+  }
+
+  @override
+  void didUpdateWidget(MapPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final newId = widget.initialProviderId;
+    if (newId != null && newId != oldWidget.initialProviderId) {
+      _pendingFocusId = newId;
+      _pendingFocusRefreshAttempted = false;
+      final loaded = _lastLoaded;
+      if (loaded != null) _consumePendingFocus(loaded);
+    }
   }
 
   @override
@@ -89,9 +112,18 @@ class _MapPageState extends State<MapPage> {
     _mapBloc.add(const MapLocationHubDisconnected());
     _mapController?.dispose();
     _searchController.dispose();
+    _sheetController.removeListener(_onSheetSizeChanged);
     _sheetController.dispose();
     _searchHereDebounce?.cancel();
     super.dispose();
+  }
+
+  void _onSheetSizeChanged() {
+    if (!_sheetController.isAttached) return;
+    final size = _sheetController.size;
+    if ((size - _sheetSize).abs() > 0.005) {
+      setState(() => _sheetSize = size);
+    }
   }
 
   void _updateMarkersOnMap(Set<Marker> markers) {
@@ -139,7 +171,10 @@ class _MapPageState extends State<MapPage> {
     final bounds = MapHelper.boundsFor(positions);
     if (bounds == null) {
       await controller.animateCamera(
-        CameraUpdate.newLatLngZoom(cluster.location, AppConstants.defaultMapZoom),
+        CameraUpdate.newLatLngZoom(
+          cluster.location,
+          AppConstants.defaultMapZoom,
+        ),
       );
       return;
     }
@@ -166,58 +201,86 @@ class _MapPageState extends State<MapPage> {
 
     if (previous == null) {
       _checkLocationPermission();
-      final deepLinkId = widget.initialProviderId;
-      if (deepLinkId != null) {
-        final target = _findById(state.providers, deepLinkId);
-        if (target != null) {
-          setState(() => _selectedProvider = target);
-          await _animateToProvider(target);
-          await _expandSheetTo(_sheetMid);
-          _scrollSheetToProvider(target);
-          return;
-        }
-      }
+    }
+
+    // Deep-link focus: select the requested provider (or trigger a refresh
+    // around it if the current result set doesn't include it). When this owns
+    // the camera/sheet, skip the regular fit/follow logic below.
+    if (await _consumePendingFocus(state)) return;
+
+    if (previous == null) {
       await _fitInitialBounds(state);
-    } else {
-      // Follow the selected provider if its position changed via SignalR.
-      final sel = _selectedProvider;
-      if (sel != null) {
-        final updated = _findById(state.providers, sel.id);
-        if (updated != null &&
-            (updated.latitude != sel.latitude ||
-                updated.longitude != sel.longitude)) {
-          setState(() => _selectedProvider = updated);
-          _mapController?.animateCamera(
-            CameraUpdate.newLatLng(LatLng(updated.latitude, updated.longitude)),
-          );
-        }
-      }
+      return;
+    }
 
-      // Auto-follow a moving tracked provider when nothing is explicitly selected.
-      if (_selectedProvider == null && _trackedProviderIds.isNotEmpty) {
-        for (final trackedId in _trackedProviderIds) {
-          final prev = _findById(previous.providers, trackedId);
-          final curr = _findById(state.providers, trackedId);
-          if (curr != null &&
-              prev != null &&
-              (curr.latitude != prev.latitude ||
-                  curr.longitude != prev.longitude)) {
-            _mapController?.animateCamera(
-              CameraUpdate.newLatLng(LatLng(curr.latitude, curr.longitude)),
-            );
-            break;
-          }
-        }
-      }
-
-      final prevIds = previous.providers.map((p) => p.id).toSet();
-      final currIds = state.providers.map((p) => p.id).toSet();
-      final providerSetChanged = prevIds.length != currIds.length ||
-          !prevIds.containsAll(currIds);
-      if (providerSetChanged && state.providers.isNotEmpty) {
-        await _fitToProviders(state.providers);
+    // Follow the selected provider if its position changed via SignalR.
+    final sel = _selectedProvider;
+    if (sel != null) {
+      final updated = _findById(state.providers, sel.id);
+      if (updated != null &&
+          (updated.latitude != sel.latitude ||
+              updated.longitude != sel.longitude)) {
+        setState(() => _selectedProvider = updated);
+        _mapController?.animateCamera(
+          CameraUpdate.newLatLng(LatLng(updated.latitude, updated.longitude)),
+        );
       }
     }
+
+    // Auto-follow a moving tracked provider when nothing is explicitly selected.
+    if (_selectedProvider == null && _trackedProviderIds.isNotEmpty) {
+      for (final trackedId in _trackedProviderIds) {
+        final prev = _findById(previous.providers, trackedId);
+        final curr = _findById(state.providers, trackedId);
+        if (curr != null &&
+            prev != null &&
+            (curr.latitude != prev.latitude ||
+                curr.longitude != prev.longitude)) {
+          _mapController?.animateCamera(
+            CameraUpdate.newLatLng(LatLng(curr.latitude, curr.longitude)),
+          );
+          break;
+        }
+      }
+    }
+
+    final prevIds = previous.providers.map((p) => p.id).toSet();
+    final currIds = state.providers.map((p) => p.id).toSet();
+    final providerSetChanged =
+        prevIds.length != currIds.length || !prevIds.containsAll(currIds);
+    if (providerSetChanged && state.providers.isNotEmpty) {
+      await _fitToProviders(state.providers);
+    }
+  }
+
+  Future<bool> _consumePendingFocus(MapLoaded state) async {
+    final id = _pendingFocusId;
+    if (id == null) return false;
+
+    final target = _findById(state.providers, id);
+    if (target != null) {
+      _pendingFocusId = null;
+      _pendingFocusRefreshAttempted = false;
+      await _onMarkerTap(target);
+      return true;
+    }
+
+
+    final hint = widget.initialProvider;
+    if (!_pendingFocusRefreshAttempted && hint != null && hint.id == id) {
+      _pendingFocusRefreshAttempted = true;
+      _mapBloc.add(MapRefreshProviders(
+        latitude: hint.latitude,
+        longitude: hint.longitude,
+        radiusKm: state.filter.radiusKm,
+        categoryId: null,
+      ));
+      return true;
+    }
+
+    // No way to resolve — drop the request so we don't loop.
+    _pendingFocusId = null;
+    return false;
   }
 
   ProviderEntity? _findById(List<ProviderEntity> list, String id) {
@@ -229,10 +292,16 @@ class _MapPageState extends State<MapPage> {
 
   Future<void> _onMarkerTap(ProviderEntity provider) async {
     setState(() => _selectedProvider = provider);
-    // Rebuild so the newly selected marker switches to the "selected" style.
     _clusterManager.setItems(_clusterItems);
+    if (_sheetController.isAttached && _sheetController.size > _sheetMin + 0.02) {
+      await _sheetController.animateTo(
+        _sheetMin,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    }
     _scrollSheetToProvider(provider);
-    await _expandSheetTo(_sheetMid);
+    await _animateToProvider(provider);
   }
 
   Future<void> _onMapTap() async {
@@ -263,9 +332,7 @@ class _MapPageState extends State<MapPage> {
 
     final bounds = MapHelper.boundsFor(points);
     if (bounds == null) return;
-    await controller.animateCamera(
-      CameraUpdate.newLatLngBounds(bounds, 80),
-    );
+    await controller.animateCamera(CameraUpdate.newLatLngBounds(bounds, 80));
   }
 
   Future<void> _fitToProviders(List<ProviderEntity> providers) async {
@@ -314,21 +381,13 @@ class _MapPageState extends State<MapPage> {
     if (index < 0) return;
     // Rough item extent: 160 card + 12 separator.
     const itemExtent = 172.0;
-    final target = (index * itemExtent)
-        .clamp(0.0, controller.position.maxScrollExtent);
+    final target = (index * itemExtent).clamp(
+      0.0,
+      controller.position.maxScrollExtent,
+    );
     controller.animateTo(
       target,
       duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
-  Future<void> _expandSheetTo(double size) async {
-    if (!_sheetController.isAttached) return;
-    if (_sheetController.size >= size - 0.01) return;
-    await _sheetController.animateTo(
-      size,
-      duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
   }
@@ -380,12 +439,14 @@ class _MapPageState extends State<MapPage> {
     final loaded = _lastLoaded;
     final target = _cameraTarget;
     if (loaded == null || target == null) return;
-    _mapBloc.add(MapRefreshProviders(
-      latitude: target.latitude,
-      longitude: target.longitude,
-      radiusKm: loaded.filter.radiusKm,
-      categoryId: loaded.filter.categoryId,
-    ));
+    _mapBloc.add(
+      MapRefreshProviders(
+        latitude: target.latitude,
+        longitude: target.longitude,
+        radiusKm: loaded.filter.radiusKm,
+        categoryId: loaded.filter.categoryId,
+      ),
+    );
   }
 
   void _onRadiusDrag(double km) {
@@ -422,9 +483,9 @@ class _MapPageState extends State<MapPage> {
     );
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open Maps.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open Maps.')));
     }
   }
 
@@ -467,7 +528,8 @@ class _MapPageState extends State<MapPage> {
           BlocListener<ActiveBookingTrackingCubit, ActiveBookingTrackingState>(
             listener: (_, trackState) {
               setState(
-                  () => _trackedProviderIds = trackState.trackedProviderIds);
+                () => _trackedProviderIds = trackState.trackedProviderIds,
+              );
               // Repaint markers so tracked providers get the distinct style.
               _clusterManager.setItems(_clusterItems);
             },
@@ -488,9 +550,8 @@ class _MapPageState extends State<MapPage> {
                     Text(state.message, style: AppTextStyles.bodyMedium),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: () => context
-                          .read<MapBloc>()
-                          .add(const MapLoadRequested()),
+                      onPressed: () =>
+                          context.read<MapBloc>().add(const MapLoadRequested()),
                       child: const Text('Retry'),
                     ),
                   ],
@@ -518,10 +579,12 @@ class _MapPageState extends State<MapPage> {
                               center: state.fetchCenter,
                               radius: displayRadiusKm * 1000,
                               strokeWidth: 2,
-                              strokeColor:
-                                  AppColors.amber.withValues(alpha: 0.9),
-                              fillColor:
-                                  AppColors.amber.withValues(alpha: 0.10),
+                              strokeColor: AppColors.amber.withValues(
+                                alpha: 0.9,
+                              ),
+                              fillColor: AppColors.amber.withValues(
+                                alpha: 0.10,
+                              ),
                             ),
                           },
                     onMapCreated: _onMapCreated,
@@ -555,6 +618,23 @@ class _MapPageState extends State<MapPage> {
                     onTap: _onSearchThisArea,
                   ),
 
+                  // ── Selected provider preview (floats above sheet peek) ──
+                  if (_selectedProvider != null &&
+                      _sheetSize <= _sheetMin + 0.02)
+                    _SelectedProviderPreview(
+                      provider: _selectedProvider!,
+                      bottomOffset:
+                          MediaQuery.of(context).size.height * _sheetMin +
+                          AppSpacing.md,
+                      onTap: () => _onProviderCardTap(_selectedProvider!),
+                      onBook: () => _onBook(_selectedProvider!),
+                      onDirections: () => _onDirections(_selectedProvider!),
+                      onClose: () {
+                        setState(() => _selectedProvider = null);
+                        _clusterManager.setItems(_clusterItems);
+                      },
+                    ),
+
                   // ── Draggable Provider Sheet ──────────────────
                   DraggableScrollableSheet(
                     controller: _sheetController,
@@ -569,6 +649,8 @@ class _MapPageState extends State<MapPage> {
                         providers: state.providers,
                         selectedId: _selectedProvider?.id,
                         innerScrollController: scrollController,
+                        sheetController: _sheetController,
+                        snapSizes: const [_sheetMin, _sheetMid, _sheetMax],
                         onProviderTap: _onProviderCardTap,
                         onBook: _onBook,
                         onDirections: _onDirections,
@@ -640,10 +722,7 @@ class _SearchAndFilters extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _CategoryChipRow(
-            selectedId: filterCategoryId,
-            onTap: onCategoryTap,
-          ),
+          _CategoryChipRow(selectedId: filterCategoryId, onTap: onCategoryTap),
           if (showRadius) ...[
             const SizedBox(height: AppSpacing.sm),
             _RadiusSlider(
@@ -712,8 +791,11 @@ class _RadiusSlider extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.radar_rounded,
-              size: 18, color: AppColors.textSecondary),
+          const Icon(
+            Icons.radar_rounded,
+            size: 18,
+            color: AppColors.textSecondary,
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: SliderTheme(
@@ -800,8 +882,9 @@ class _SearchHereBanner extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Text(
                           'Search this area',
-                          style: AppTextStyles.labelMedium
-                              .copyWith(color: AppColors.white),
+                          style: AppTextStyles.labelMedium.copyWith(
+                            color: AppColors.white,
+                          ),
                         ),
                       ],
                     ),
@@ -865,6 +948,8 @@ class _ProviderSheet extends StatelessWidget {
   final List<ProviderEntity> providers;
   final String? selectedId;
   final ScrollController innerScrollController;
+  final DraggableScrollableController sheetController;
+  final List<double> snapSizes;
   final ValueChanged<ProviderEntity> onProviderTap;
   final ValueChanged<ProviderEntity> onBook;
   final ValueChanged<ProviderEntity> onDirections;
@@ -873,10 +958,45 @@ class _ProviderSheet extends StatelessWidget {
     required this.providers,
     required this.selectedId,
     required this.innerScrollController,
+    required this.sheetController,
+    required this.snapSizes,
     required this.onProviderTap,
     required this.onBook,
     required this.onDirections,
   });
+
+  void _handleDragUpdate(BuildContext context, DragUpdateDetails details) {
+    if (!sheetController.isAttached) return;
+    final screenHeight = MediaQuery.of(context).size.height;
+    if (screenHeight <= 0) return;
+    final delta = -details.primaryDelta! / screenHeight;
+    final next = (sheetController.size + delta).clamp(
+      snapSizes.first,
+      snapSizes.last,
+    );
+    sheetController.jumpTo(next);
+  }
+
+  void _handleDragEnd(BuildContext context, DragEndDetails details) {
+    if (!sheetController.isAttached) return;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final velocity = details.primaryVelocity ?? 0;
+    final projected = sheetController.size - (velocity / screenHeight) * 0.15;
+    var target = snapSizes.first;
+    var bestDistance = double.infinity;
+    for (final s in snapSizes) {
+      final d = (s - projected).abs();
+      if (d < bestDistance) {
+        bestDistance = d;
+        target = s;
+      }
+    }
+    sheetController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -896,35 +1016,45 @@ class _ProviderSheet extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Drag handle
-          Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 6),
-            child: Container(
-              width: 48,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.disabled.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xxl,
-              vertical: AppSpacing.sm,
-            ),
-            child: Row(
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragUpdate: (d) => _handleDragUpdate(context, d),
+            onVerticalDragEnd: (d) => _handleDragEnd(context, d),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  '${providers.length} providers',
-                  style: AppTextStyles.titleSmall,
+                // Drag handle
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 6),
+                  child: Container(
+                    width: 48,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.disabled.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ),
-                const Spacer(),
-                const Icon(
-                  Icons.list_rounded,
-                  size: 18,
-                  color: AppColors.textSecondary,
+                // Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xxl,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        '${providers.length} providers',
+                        style: AppTextStyles.titleSmall,
+                      ),
+                      const Spacer(),
+                      const Icon(
+                        Icons.list_rounded,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -951,8 +1081,9 @@ class _ProviderSheet extends StatelessWidget {
                             final isSelected = p.id == selectedId;
                             return DecoratedBox(
                               decoration: BoxDecoration(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.lg),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.lg,
+                                ),
                                 border: isSelected
                                     ? Border.all(
                                         color: AppColors.amber,
@@ -996,6 +1127,65 @@ class _EmptyResults extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SelectedProviderPreview extends StatelessWidget {
+  final ProviderEntity provider;
+  final double bottomOffset;
+  final VoidCallback onTap;
+  final VoidCallback onBook;
+  final VoidCallback onDirections;
+  final VoidCallback onClose;
+
+  const _SelectedProviderPreview({
+    required this.provider,
+    required this.bottomOffset,
+    required this.onTap,
+    required this.onBook,
+    required this.onDirections,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: AppSpacing.xxl,
+      right: AppSpacing.xxl,
+      bottom: bottomOffset,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ProviderCard(
+            provider: provider,
+            onTap: onTap,
+            onBook: onBook,
+            onDirections: onDirections,
+          ),
+          Positioned(
+            top: -8,
+            right: -8,
+            child: Material(
+              color: AppColors.white,
+              shape: const CircleBorder(),
+              elevation: 3,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onClose,
+                child: const Padding(
+                  padding: EdgeInsets.all(6),
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

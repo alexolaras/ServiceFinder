@@ -4,6 +4,8 @@ class RouteNames {
 
   // Auth
   static const String login = 'login';
+  static const String forgotPassword = 'forgotPassword';
+  static const String resetPassword = 'resetPassword';
 
   // Home / Categories
   static const String home = 'home';

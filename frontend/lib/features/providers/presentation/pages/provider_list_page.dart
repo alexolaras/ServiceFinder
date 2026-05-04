@@ -258,6 +258,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
           onViewOnMap: () => context.goNamed(
             RouteNames.map,
             queryParameters: {'providerId': provider.id},
+            extra: provider,
           ),
         )
             .animate()

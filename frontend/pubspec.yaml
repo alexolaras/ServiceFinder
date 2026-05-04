@@ -47,6 +47,9 @@ dependencies:
   shimmer: ^3.0.0
   flutter_rating_bar: ^4.0.1
 
+  # Deep linking
+  app_links: ^6.4.0
+
   # Design system
   google_fonts: ^6.2.1
   flutter_animate: ^4.5.0

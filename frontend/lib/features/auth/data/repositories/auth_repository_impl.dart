@@ -114,4 +114,54 @@ class AuthRepositoryImpl implements AuthRepository {
       return const Left(UnexpectedFailure());
     }
   }
+
+  @override
+  Future<Either<Failure, void>> forgotPassword(String email) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      await _remoteDataSource.forgotPassword(email: email);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'AuthRepository:forgotPassword');
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure());
+    }
+    try {
+      await _remoteDataSource.resetPassword(
+        token: token,
+        newPassword: newPassword,
+      );
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(
+        message: e.message,
+        statusCode: e.statusCode,
+        validationErrors: e.validationErrors,
+      ));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e, st) {
+      AppLogger.error(e, st, 'AuthRepository:resetPassword');
+      return const Left(UnexpectedFailure());
+    }
+  }
 }

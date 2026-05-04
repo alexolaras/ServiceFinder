@@ -467,6 +467,14 @@ namespace ServiceFinder.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
+                    b.Property<DateTime?>("PasswordResetExpiry")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("password_reset_expiry");
+
+                    b.Property<string>("PasswordResetTokenHash")
+                        .HasColumnType("text")
+                        .HasColumnName("password_reset_token_hash");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -493,6 +501,10 @@ namespace ServiceFinder.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("PasswordResetTokenHash")
+                        .HasDatabaseName("ix_users_password_reset_token_hash")
+                        .HasFilter("password_reset_token_hash IS NOT NULL");
 
                     b.ToTable("users", (string)null);
                 });

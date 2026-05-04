@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/auth/auth_event_bus.dart';
 import 'core/config/routes/app_router.dart';
+import 'core/config/routes/route_names.dart';
 import 'core/config/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart';
@@ -29,6 +31,7 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   late final AuthBloc _authBloc;
   late final StreamSubscription<AuthBusEvent> _authBusSub;
+  StreamSubscription<Uri>? _deepLinkSub;
 
   @override
   void initState() {
@@ -39,10 +42,29 @@ class _AppState extends State<App> {
         _authBloc.add(const AuthLogoutRequested());
       }
     });
+    _initDeepLinks();
+  }
+
+  Future<void> _initDeepLinks() async {
+    final appLinks = AppLinks();
+    final initialUri = await appLinks.getInitialLink();
+    if (initialUri != null) _handleDeepLink(initialUri);
+    _deepLinkSub = appLinks.uriLinkStream.listen(_handleDeepLink);
+  }
+
+  void _handleDeepLink(Uri uri) {
+    if (uri.scheme == 'servicefinder' && uri.host == 'reset') {
+      final token = uri.queryParameters['token'] ?? '';
+      AppRouter.router.goNamed(
+        RouteNames.resetPassword,
+        queryParameters: {'token': token},
+      );
+    }
   }
 
   @override
   void dispose() {
+    _deepLinkSub?.cancel();
     _authBusSub.cancel();
     _authBloc.close();
     super.dispose();

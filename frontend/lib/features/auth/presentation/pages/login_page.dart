@@ -208,7 +208,24 @@ class _LoginPageState extends State<LoginPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.xxl),
+                          if (!_isSignUp)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () =>
+                                    context.pushNamed(RouteNames.forgotPassword),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: AppSpacing.sm,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Forgot password?',
+                                  style: AppTextStyles.bodySmall,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: AppSpacing.lg),
 
                           // ── Submit button ──
                           BlocBuilder<AuthBloc, AuthState>(

@@ -8,6 +8,8 @@ import '../../../features/messages/presentation/bloc/chat_bloc.dart';
 import 'route_names.dart';
 import 'main_shell.dart';
 import '../../../features/auth/presentation/pages/login_page.dart';
+import '../../../features/auth/presentation/pages/forgot_password_page.dart';
+import '../../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../../features/bookings/presentation/bloc/provider_booking_bloc.dart';
 import '../../../features/bookings/presentation/pages/booking_form_page.dart';
 import '../../../features/bookings/presentation/pages/booking_list_page.dart';
@@ -23,6 +25,7 @@ import '../../../features/provider_registration/presentation/pages/become_provid
 import '../../../features/provider_registration/presentation/pages/edit_provider_profile_page.dart';
 import '../../../features/provider_registration/presentation/pages/manage_availability_page.dart';
 import '../../../features/provider_registration/presentation/pages/manage_services_page.dart';
+import '../../../features/providers/domain/entities/provider_entity.dart';
 import '../../../features/providers/domain/entities/service_entity.dart';
 import '../../../features/providers/presentation/pages/provider_detail_page.dart';
 import '../../../features/messages/domain/entities/conversation_entity.dart';
@@ -39,11 +42,31 @@ class AppRouter {
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/login',
+    // GoRouter also receives custom-scheme deep links as the initial route and
+    // can't match them — app_links handles the actual navigation in App._handleDeepLink.
+    onException: (context, state, router) {
+      if (state.uri.scheme != 'servicefinder') {
+        router.go('/login');
+      }
+    },
     routes: [
       GoRoute(
         path: '/login',
         name: RouteNames.login,
         builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        name: RouteNames.forgotPassword,
+        builder: (context, state) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        name: RouteNames.resetPassword,
+        builder: (context, state) {
+          final token = state.uri.queryParameters['token'] ?? '';
+          return ResetPasswordPage(token: token);
+        },
       ),
 
       StatefulShellRoute.indexedStack(
@@ -98,10 +121,16 @@ class AppRouter {
                 builder: (context, state) {
                   final providerId =
                       state.uri.queryParameters['providerId'];
+                  final initialProvider = state.extra is ProviderEntity
+                      ? state.extra as ProviderEntity
+                      : null;
                   return BlocProvider(
                     create: (_) => sl<CategoryBloc>()
                       ..add(const CategoriesFetchRequested()),
-                    child: MapPage(initialProviderId: providerId),
+                    child: MapPage(
+                      initialProviderId: providerId,
+                      initialProvider: initialProvider,
+                    ),
                   );
                 },
               ),

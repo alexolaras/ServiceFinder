@@ -20,6 +20,10 @@ public class UserRepository : IUserRepository
         => await _db.Users.FirstOrDefaultAsync(
             u => u.Email == email.ToLowerInvariant(), ct);
 
+    public async Task<User?> GetByPasswordResetTokenHashAsync(string tokenHash, CancellationToken ct = default)
+        => await _db.Users.FirstOrDefaultAsync(
+            u => u.PasswordResetTokenHash == tokenHash, ct);
+
     public async Task AddAsync(User user, CancellationToken ct = default)
         => await _db.Users.AddAsync(user, ct);
 

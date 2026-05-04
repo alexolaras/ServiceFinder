@@ -21,8 +21,14 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role).HasColumnName("role").HasConversion<string>();
         builder.Property(u => u.RefreshToken).HasColumnName("refresh_token");
         builder.Property(u => u.RefreshTokenExpiryTime).HasColumnName("refresh_token_expiry");
+        builder.Property(u => u.PasswordResetTokenHash).HasColumnName("password_reset_token_hash");
+        builder.Property(u => u.PasswordResetExpiry).HasColumnName("password_reset_expiry");
         builder.Property(u => u.CreatedAt).HasColumnName("created_at");
         builder.Property(u => u.UpdatedAt).HasColumnName("updated_at");
+
+        builder.HasIndex(u => u.PasswordResetTokenHash)
+            .HasFilter("password_reset_token_hash IS NOT NULL")
+            .HasDatabaseName("ix_users_password_reset_token_hash");
 
         builder.HasIndex(u => u.Email).IsUnique();
 

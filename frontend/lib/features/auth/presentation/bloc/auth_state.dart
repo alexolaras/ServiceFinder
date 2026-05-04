@@ -38,3 +38,11 @@ class AuthError extends AuthState {
   @override
   List<Object?> get props => [message, validationErrors];
 }
+
+class AuthForgotPasswordEmailSent extends AuthState {
+  const AuthForgotPasswordEmailSent();
+}
+
+class AuthPasswordResetSuccess extends AuthState {
+  const AuthPasswordResetSuccess();
+}

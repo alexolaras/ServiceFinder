@@ -260,6 +260,9 @@ paket-files/
 __pycache__/
 *.pyc
 
+# Sensitive local config
+src/ServiceFinder.API/appsettings.Development.json
+
 # Cake - Uncomment if you are using it
 # tools/
 

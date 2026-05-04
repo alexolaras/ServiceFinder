@@ -17,6 +17,13 @@ abstract class AuthRemoteDataSource {
   });
 
   Future<void> logout();
+
+  Future<void> forgotPassword({required String email});
+
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  });
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -72,6 +79,33 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> logout() async {
     try {
       await _apiClient.dio.post(ApiEndpoints.logout);
+    } catch (e, st) {
+      handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> forgotPassword({required String email}) async {
+    try {
+      await _apiClient.dio.post(
+        ApiEndpoints.forgotPassword,
+        data: {'email': email},
+      );
+    } catch (e, st) {
+      handleDioException(e, st);
+    }
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    try {
+      await _apiClient.dio.post(
+        ApiEndpoints.resetPassword,
+        data: {'token': token, 'new_password': newPassword},
+      );
     } catch (e, st) {
       handleDioException(e, st);
     }
