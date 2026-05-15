@@ -6,6 +6,8 @@ import '../entities/message_entity.dart';
 abstract class MessageRepository {
   Future<Either<Failure, List<ConversationEntity>>> getConversations();
 
+  Future<Either<Failure, ConversationEntity>> getConversationById(String id);
+
   Future<Either<Failure, ConversationEntity>> createConversation({
     required String providerId,
   });

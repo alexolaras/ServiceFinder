@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 
 sealed class ChatEvent extends Equatable {
@@ -10,11 +11,15 @@ sealed class ChatEvent extends Equatable {
 
 class ChatStarted extends ChatEvent {
   final String conversationId;
+  final ConversationEntity? initialConversation;
 
-  const ChatStarted({required this.conversationId});
+  const ChatStarted({
+    required this.conversationId,
+    this.initialConversation,
+  });
 
   @override
-  List<Object?> get props => [conversationId];
+  List<Object?> get props => [conversationId, initialConversation];
 }
 
 class ChatMessageSendRequested extends ChatEvent {
@@ -55,4 +60,13 @@ class ChatLeft extends ChatEvent {
 
   @override
   List<Object?> get props => [conversationId];
+}
+
+class ChatConversationResolved extends ChatEvent {
+  final ConversationEntity conversation;
+
+  const ChatConversationResolved({required this.conversation});
+
+  @override
+  List<Object?> get props => [conversation];
 }

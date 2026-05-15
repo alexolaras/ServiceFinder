@@ -101,6 +101,7 @@ import '../../features/messages/data/datasources/message_remote_datasource.dart'
 import '../../features/messages/data/datasources/chat_signalr_service.dart';
 import '../../features/messages/data/repositories/message_repository_impl.dart';
 import '../../features/messages/domain/repositories/message_repository.dart';
+import '../../features/messages/domain/usecases/get_conversation_by_id_usecase.dart';
 import '../../features/messages/domain/usecases/get_conversations_usecase.dart';
 import '../../features/messages/domain/usecases/get_messages_usecase.dart';
 import '../../features/messages/domain/usecases/send_message_usecase.dart';
@@ -321,6 +322,7 @@ Future<void> initDependencies() async {
     ),
   );
   sl.registerLazySingleton(() => GetConversationsUseCase(sl()));
+  sl.registerLazySingleton(() => GetConversationByIdUseCase(sl()));
   sl.registerLazySingleton(() => GetMessagesUseCase(sl()));
   sl.registerLazySingleton(() => SendMessageUseCase(sl()));
   sl.registerLazySingleton(() => CreateConversationUseCase(sl()));
@@ -334,5 +336,6 @@ Future<void> initDependencies() async {
         sendMessageUseCase: sl(),
         signalRService: sl(),
         markAsReadUseCase: sl(),
+        getConversationByIdUseCase: sl(),
       ));
 }

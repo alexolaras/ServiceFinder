@@ -40,3 +40,7 @@ class UnexpectedFailure extends Failure {
     super.message = 'An unexpected error occurred. Please try again.',
   });
 }
+
+class NotFoundFailure extends Failure {
+  const NotFoundFailure({super.message = 'Not found'});
+}

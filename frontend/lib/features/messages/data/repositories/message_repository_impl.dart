@@ -41,6 +41,21 @@ class MessageRepositoryImpl implements MessageRepository {
   }
 
   @override
+  Future<Either<Failure, ConversationEntity>> getConversationById(
+      String id) async {
+    final result = await getConversations();
+    return result.fold(
+      (failure) => Left(failure),
+      (conversations) {
+        for (final c in conversations) {
+          if (c.id == id) return Right(c);
+        }
+        return const Left(NotFoundFailure(message: 'Conversation not found'));
+      },
+    );
+  }
+
+  @override
   Future<Either<Failure, ConversationEntity>> createConversation({
     required String providerId,
   }) async {

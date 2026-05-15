@@ -37,7 +37,10 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     _chatBloc = context.read<ChatBloc>();
-    _chatBloc.add(ChatStarted(conversationId: widget.conversationId));
+    _chatBloc.add(ChatStarted(
+      conversationId: widget.conversationId,
+      initialConversation: widget.conversation,
+    ));
     sl<PushNotificationService>().setActiveConversation(widget.conversationId);
   }
 
@@ -78,106 +81,115 @@ class _ChatPageState extends State<ChatPage> {
 
     return Scaffold(
       backgroundColor: AppColors.offWhite,
-      body: Column(
-        children: [
-          // ── Header ──
-          _ChatHeader(
-            conversation: widget.conversation,
-            topPadding: topPadding,
-            onBack: () => Navigator.of(context).pop(),
-          ),
+      body: BlocConsumer<ChatBloc, ChatState>(
+        listener: (context, state) {
+          if (state is ChatLoaded) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (_scrollController.hasClients) {
+                _scrollController.jumpTo(
+                  _scrollController.position.maxScrollExtent,
+                );
+              }
+            });
+          }
+        },
+        builder: (context, state) {
+          final conversation = switch (state) {
+            ChatLoaded(:final conversation) => conversation,
+            ChatLoading(:final conversation) => conversation,
+            _ => widget.conversation,
+          };
 
-          // ── Messages ──
-          Expanded(
-            child: BlocConsumer<ChatBloc, ChatState>(
-              listener: (context, state) {
-                if (state is ChatLoaded) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (_scrollController.hasClients) {
-                      _scrollController.jumpTo(
-                        _scrollController.position.maxScrollExtent,
-                      );
-                    }
-                  });
-                }
-              },
-              builder: (context, state) {
-                if (state is ChatLoading || state is ChatInitial) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.amber),
-                  );
-                }
-
-                if (state is ChatError) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(state.message, style: AppTextStyles.bodyMedium),
-                        const SizedBox(height: AppSpacing.md),
-                        TextButton(
-                          onPressed: () => context.read<ChatBloc>().add(
-                                ChatStarted(
-                                    conversationId: widget.conversationId),
-                              ),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                if (state is ChatLoaded) {
-                  final messages = state.messages;
-
-                  if (messages.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'No messages yet. Say hi!',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.lg,
-                    ),
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = messages[index];
-                      final conv = widget.conversation;
-                      return _MessageBubble(
-                        message: msg,
-                        providerName: (conv?.displayName.isNotEmpty ?? false)
-                            ? conv!.displayName
-                            : (conv?.providerName ?? ''),
-                      ).animate().fadeIn(
-                            delay: Duration(milliseconds: index * 30),
-                            duration: const Duration(milliseconds: 200),
-                          );
-                    },
-                  );
-                }
-
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-
-          // ── Input bar ──
-          _InputBar(
-            controller: _inputController,
-            onSend: _sendMessage,
-            bottomPadding: bottomPadding,
-          ),
-        ],
+          return Column(
+            children: [
+              _ChatHeader(
+                conversation: conversation,
+                topPadding: topPadding,
+                onBack: () => Navigator.of(context).pop(),
+              ),
+              Expanded(child: _buildBody(context, state, conversation)),
+              _InputBar(
+                controller: _inputController,
+                onSend: _sendMessage,
+                bottomPadding: bottomPadding,
+              ),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    ChatState state,
+    ConversationEntity? conversation,
+  ) {
+    if (state is ChatLoading || state is ChatInitial) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.amber),
+      );
+    }
+
+    if (state is ChatError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(state.message, style: AppTextStyles.bodyMedium),
+            const SizedBox(height: AppSpacing.md),
+            TextButton(
+              onPressed: () => context.read<ChatBloc>().add(
+                    ChatStarted(
+                      conversationId: widget.conversationId,
+                      initialConversation: conversation,
+                    ),
+                  ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (state is ChatLoaded) {
+      final messages = state.messages;
+
+      if (messages.isEmpty) {
+        return Center(
+          child: Text(
+            'No messages yet. Say hi!',
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        );
+      }
+
+      final providerName = (conversation?.displayName.isNotEmpty ?? false)
+          ? conversation!.displayName
+          : (conversation?.providerName ?? '');
+
+      return ListView.builder(
+        controller: _scrollController,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
+        ),
+        itemCount: messages.length,
+        itemBuilder: (context, index) {
+          return _MessageBubble(
+            message: messages[index],
+            providerName: providerName,
+          ).animate().fadeIn(
+                delay: Duration(milliseconds: index * 30),
+                duration: const Duration(milliseconds: 200),
+              );
+        },
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }
 
@@ -332,6 +344,7 @@ class _MessageBubble extends StatelessWidget {
   const _MessageBubble({required this.message, required this.providerName});
 
   Color _avatarColor(String name) {
+    if (name.isEmpty) return AppColors.navy;
     final colors = [
       const Color(0xFF0F2A4A),
       const Color(0xFFF5A623),

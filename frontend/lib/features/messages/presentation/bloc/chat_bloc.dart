@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/datasources/chat_signalr_service.dart';
+import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
+import '../../domain/usecases/get_conversation_by_id_usecase.dart';
 import '../../domain/usecases/get_messages_usecase.dart';
 import '../../domain/usecases/mark_as_read_usecase.dart';
 import '../../domain/usecases/send_message_usecase.dart';
@@ -12,9 +14,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final GetMessagesUseCase _getMessagesUseCase;
   final SendMessageUseCase _sendMessageUseCase;
   final MarkAsReadUseCase _markAsReadUseCase;
+  final GetConversationByIdUseCase _getConversationByIdUseCase;
   final ChatSignalRService _signalRService;
 
   StreamSubscription? _messageSubscription;
+  ConversationEntity? _conversation;
   int _currentPage = 1;
   static const int _pageSize = 50;
 
@@ -22,16 +26,19 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required GetMessagesUseCase getMessagesUseCase,
     required SendMessageUseCase sendMessageUseCase,
     required MarkAsReadUseCase markAsReadUseCase,
+    required GetConversationByIdUseCase getConversationByIdUseCase,
     required ChatSignalRService signalRService,
   })  : _getMessagesUseCase = getMessagesUseCase,
         _sendMessageUseCase = sendMessageUseCase,
         _markAsReadUseCase = markAsReadUseCase,
+        _getConversationByIdUseCase = getConversationByIdUseCase,
         _signalRService = signalRService,
         super(const ChatInitial()) {
     on<ChatStarted>(_onStarted);
     on<ChatMessageSendRequested>(_onSendMessage);
     on<ChatMessageReceived>(_onMessageReceived);
     on<ChatLoadMoreRequested>(_onLoadMore);
+    on<ChatConversationResolved>(_onConversationResolved);
     on<ChatLeft>(_onLeft);
   }
 
@@ -39,8 +46,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatStarted event,
     Emitter<ChatState> emit,
   ) async {
-    emit(const ChatLoading());
+    _conversation = event.initialConversation;
+    emit(ChatLoading(conversation: _conversation));
     _currentPage = 1;
+
+    if (_conversation == null) {
+      unawaited(_resolveConversation(event.conversationId));
+    }
 
     await _signalRService.connect();
     await _signalRService.joinConversation(event.conversationId);
@@ -65,11 +77,32 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       (messages) => emit(ChatLoaded(
         messages: messages,
         hasReachedEnd: messages.length < _pageSize,
+        conversation: _conversation,
       )),
     );
 
-    // Mark conversation as read (fire-and-forget)
     _markAsReadUseCase(MarkAsReadParams(conversationId: event.conversationId));
+  }
+
+  Future<void> _resolveConversation(String conversationId) async {
+    final result = await _getConversationByIdUseCase(conversationId);
+    result.fold(
+      (_) {},
+      (conv) => add(ChatConversationResolved(conversation: conv)),
+    );
+  }
+
+  void _onConversationResolved(
+    ChatConversationResolved event,
+    Emitter<ChatState> emit,
+  ) {
+    _conversation = event.conversation;
+    final current = state;
+    if (current is ChatLoaded) {
+      emit(current.copyWith(conversation: event.conversation));
+    } else if (current is ChatLoading) {
+      emit(ChatLoading(conversation: event.conversation));
+    }
   }
 
   Future<void> _onSendMessage(
