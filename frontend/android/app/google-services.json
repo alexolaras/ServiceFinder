@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "269234579828",
+    "project_id": "servicefinder-61197",
+    "storage_bucket": "servicefinder-61197.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:269234579828:android:bb4202e19d6b0d1a6ae421",
+        "android_client_info": {
+          "package_name": "com.example.servicefinder"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBhz4vwlwS-279MFMFZZ88DKsDIVh90hZM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

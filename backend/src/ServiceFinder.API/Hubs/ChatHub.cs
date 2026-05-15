@@ -10,15 +10,25 @@ namespace ServiceFinder.API.Hubs;
 public class ChatHub : Hub
 {
     private static readonly ConcurrentDictionary<string, HashSet<string>> _userConnections = new();
+    // connectionId -> set of conversationIds currently focused on that connection
+    private static readonly ConcurrentDictionary<string, HashSet<string>> _connectionFocus = new();
 
     public async Task JoinConversation(string conversationId)
     {
         await Groups.AddToGroupAsync(Context.ConnectionId, $"conversation_{conversationId}");
+        _connectionFocus.AddOrUpdate(
+            Context.ConnectionId,
+            _ => new HashSet<string> { conversationId },
+            (_, set) => { lock (set) { set.Add(conversationId); } return set; });
     }
 
     public async Task LeaveConversation(string conversationId)
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"conversation_{conversationId}");
+        if (_connectionFocus.TryGetValue(Context.ConnectionId, out var set))
+        {
+            lock (set) { set.Remove(conversationId); }
+        }
     }
 
     public async Task SendMessage(string conversationId, string senderId, string text, string messageId)
@@ -56,6 +66,7 @@ public class ChatHub : Hub
             if (connections.Count == 0)
                 _userConnections.TryRemove(userId, out _);
         }
+        _connectionFocus.TryRemove(Context.ConnectionId, out _);
         await base.OnDisconnectedAsync(exception);
     }
 
@@ -66,6 +77,22 @@ public class ChatHub : Hub
         if (_userConnections.TryGetValue(userId, out var connections))
             return connections.ToList();
         return [];
+    }
+
+    public static bool IsUserViewingConversation(string userId, string conversationId)
+    {
+        if (!_userConnections.TryGetValue(userId, out var connections)) return false;
+        foreach (var connId in connections.ToList())
+        {
+            if (_connectionFocus.TryGetValue(connId, out var focused))
+            {
+                lock (focused)
+                {
+                    if (focused.Contains(conversationId)) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private string? GetUserId()

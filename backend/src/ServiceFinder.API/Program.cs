@@ -1,9 +1,13 @@
+using Hangfire;
+using Hangfire.PostgreSql;
 using Serilog;
+using ServiceFinder.API.Hubs;
 using ServiceFinder.API.Middleware;
+using ServiceFinder.API.Services;
 using ServiceFinder.Application;
+using ServiceFinder.Application.Common.Interfaces;
 using ServiceFinder.Infrastructure;
 using ServiceFinder.Infrastructure.Persistence;
-using ServiceFinder.API.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +37,18 @@ builder.Services.AddSignalR();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// Hangfire (PostgreSQL storage; reuses primary connection)
+var hangfireConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DefaultConnection is required for Hangfire.");
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(opt => opt.UseNpgsqlConnection(hangfireConnectionString)));
+builder.Services.AddHangfireServer();
+builder.Services.AddScoped<BookingReminderJob>();
+builder.Services.AddScoped<IBookingReminderScheduler, HangfireBookingReminderScheduler>();
 
 var allowedOrigins = builder.Configuration
     .GetSection("CorsSettings:AllowedOrigins")
@@ -76,6 +92,12 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHub<LocationHub>("/hubs/location");
 app.MapHub<ChatHub>("/hubs/chat");
+
+// Hangfire dashboard — auth-gated; in Development allow any user, in Production require auth
+app.UseHangfireDashboard("/hangfire", new DashboardOptions
+{
+    Authorization = [new HangfireDashboardAuthorizationFilter(app.Environment.IsDevelopment())],
+});
 
 // Seed development data
 if (app.Environment.IsDevelopment())

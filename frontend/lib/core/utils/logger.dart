@@ -25,4 +25,14 @@ abstract final class AppLogger {
       level: 900,
     );
   }
+
+  static void info(String message, [String? tag]) {
+    if (!kDebugMode) return;
+
+    developer.log(
+      message,
+      name: tag ?? 'AppInfo',
+      level: 800,
+    );
+  }
 }

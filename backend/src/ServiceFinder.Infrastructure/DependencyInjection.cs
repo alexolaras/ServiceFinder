@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<IConversationRepository, ConversationRepository>();
         services.AddScoped<IMessageRepository, MessageRepository>();
+        services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 
         // Services
@@ -41,6 +42,8 @@ public static class DependencyInjection
         services.Configure<EmailSettings>(configuration.GetSection("Email"));
         services.Configure<PasswordResetSettings>(configuration.GetSection("PasswordReset"));
         services.AddScoped<IEmailService, SmtpEmailService>();
+        services.Configure<FcmSettings>(configuration.GetSection("Fcm"));
+        services.AddScoped<IPushNotificationService, FcmPushNotificationService>();
 
         // Authentication
         var jwtKey = configuration["JwtSettings:SecretKey"];

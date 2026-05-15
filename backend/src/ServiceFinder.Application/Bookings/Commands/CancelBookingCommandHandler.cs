@@ -10,15 +10,18 @@ public sealed class CancelBookingCommandHandler : IRequestHandler<CancelBookingC
     private readonly IBookingRepository _repo;
     private readonly ICurrentUserService _currentUser;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IBookingReminderScheduler _reminders;
 
     public CancelBookingCommandHandler(
         IBookingRepository repo,
         ICurrentUserService currentUser,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IBookingReminderScheduler reminders)
     {
         _repo = repo;
         _currentUser = currentUser;
         _unitOfWork = unitOfWork;
+        _reminders = reminders;
     }
 
     public async Task<Unit> Handle(CancelBookingCommand request, CancellationToken ct)
@@ -29,7 +32,13 @@ public sealed class CancelBookingCommandHandler : IRequestHandler<CancelBookingC
         var booking = await _repo.GetByIdAsync(Guid.Parse(request.BookingId), ct)
             ?? throw new NotFoundException("Booking", request.BookingId);
 
+        var jobIds = booking.GetReminderJobIds();
         booking.CancelByCustomer(userId);
+        if (jobIds.Count > 0)
+        {
+            _reminders.CancelReminders(jobIds);
+            booking.ClearReminderJobIds();
+        }
         await _repo.UpdateAsync(booking, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 

@@ -9,6 +9,7 @@ import 'core/config/routes/route_names.dart';
 import 'core/config/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart';
+import 'core/notifications/push_notification_service.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
@@ -31,7 +32,9 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   late final AuthBloc _authBloc;
   late final StreamSubscription<AuthBusEvent> _authBusSub;
+  late final PushNotificationService _pushService;
   StreamSubscription<Uri>? _deepLinkSub;
+  bool _pushRegistered = false;
 
   @override
   void initState() {
@@ -42,6 +45,9 @@ class _AppState extends State<App> {
         _authBloc.add(const AuthLogoutRequested());
       }
     });
+    _pushService = sl<PushNotificationService>();
+    _pushService.onNotificationTap = _handleNotificationTap;
+    _pushService.init();
     _initDeepLinks();
   }
 
@@ -62,10 +68,50 @@ class _AppState extends State<App> {
     }
   }
 
+  void _handleNotificationTap(Map<String, String> data) {
+    final type = data['type'];
+    switch (type) {
+      case 'message':
+        final conversationId = data['conversation_id'];
+        if (conversationId != null && conversationId.isNotEmpty) {
+          AppRouter.router.pushNamed(
+            RouteNames.chat,
+            pathParameters: {'conversationId': conversationId},
+          );
+        }
+        break;
+      case 'booking_created':
+      case 'booking_cancelled_by_customer':
+        AppRouter.router.goNamed(RouteNames.manageBookings);
+        break;
+      case 'booking_confirmed':
+      case 'booking_cancelled_by_provider':
+      case 'booking_in_progress':
+      case 'booking_completed':
+      case 'booking_reminder':
+        AppRouter.router.goNamed(RouteNames.bookingList);
+        break;
+      case 'review_created':
+        AppRouter.router.goNamed(RouteNames.profile);
+        break;
+    }
+  }
+
+  Future<void> _handleAuthStateChange(AuthState state) async {
+    if (state is AuthAuthenticated && !_pushRegistered) {
+      _pushRegistered = true;
+      await _pushService.registerWithBackend();
+    } else if (state is AuthUnauthenticated && _pushRegistered) {
+      _pushRegistered = false;
+      await _pushService.unregisterFromBackend();
+    }
+  }
+
   @override
   void dispose() {
     _deepLinkSub?.cancel();
     _authBusSub.cancel();
+    _pushService.dispose();
     _authBloc.close();
     super.dispose();
   }
@@ -88,6 +134,7 @@ class _AppState extends State<App> {
       ],
       child: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
+          _handleAuthStateChange(state);
           if (state is AuthUnauthenticated) {
             AppRouter.router.go('/login');
           }

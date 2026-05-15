@@ -16,6 +16,7 @@ public class Booking : BaseEntity
     public string? Address { get; private set; }
     public double? Price { get; private set; }
     public string? TimeSlot { get; private set; }
+    public string? ReminderJobIds { get; private set; }
 
     // Navigation
     public User User { get; private set; } = null!;
@@ -65,6 +66,7 @@ public class Booking : BaseEntity
 
         Status = BookingStatus.Cancelled;
         UpdatedAt = DateTime.UtcNow;
+        AddDomainEvent(new BookingCancelledByCustomerEvent(Id, UserId, ProviderId));
     }
 
     public void CancelByProvider(Guid providerId)
@@ -77,6 +79,7 @@ public class Booking : BaseEntity
 
         Status = BookingStatus.Cancelled;
         UpdatedAt = DateTime.UtcNow;
+        AddDomainEvent(new BookingCancelledByProviderEvent(Id, UserId, ProviderId));
     }
 
     public void Confirm()
@@ -85,6 +88,7 @@ public class Booking : BaseEntity
             throw new DomainException("Only pending bookings can be confirmed.");
         Status = BookingStatus.Confirmed;
         UpdatedAt = DateTime.UtcNow;
+        AddDomainEvent(new BookingConfirmedEvent(Id, UserId, ProviderId, ScheduledAt));
     }
 
     public void MarkInProgress()
@@ -93,6 +97,7 @@ public class Booking : BaseEntity
             throw new DomainException("Only confirmed bookings can be marked in progress.");
         Status = BookingStatus.InProgress;
         UpdatedAt = DateTime.UtcNow;
+        AddDomainEvent(new BookingMarkedInProgressEvent(Id, UserId, ProviderId));
     }
 
     public void Complete()
@@ -100,6 +105,25 @@ public class Booking : BaseEntity
         if (Status != BookingStatus.InProgress)
             throw new DomainException("Only in-progress bookings can be completed.");
         Status = BookingStatus.Completed;
+        UpdatedAt = DateTime.UtcNow;
+        AddDomainEvent(new BookingCompletedEvent(Id, UserId, ProviderId));
+    }
+
+    public void SetReminderJobIds(IEnumerable<string> jobIds)
+    {
+        var ids = jobIds.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        ReminderJobIds = ids.Count == 0 ? null : string.Join(",", ids);
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public IReadOnlyList<string> GetReminderJobIds()
+        => string.IsNullOrWhiteSpace(ReminderJobIds)
+            ? []
+            : ReminderJobIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    public void ClearReminderJobIds()
+    {
+        ReminderJobIds = null;
         UpdatedAt = DateTime.UtcNow;
     }
 

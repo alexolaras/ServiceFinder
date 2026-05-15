@@ -1,4 +1,5 @@
 using ServiceFinder.Domain.Common;
+using ServiceFinder.Domain.Events;
 
 namespace ServiceFinder.Domain.Entities;
 
@@ -20,12 +21,14 @@ public class Review : BaseEntity
         if (rating < 1 || rating > 5)
             throw new ArgumentOutOfRangeException(nameof(rating), "Rating must be between 1 and 5.");
 
-        return new Review
+        var review = new Review
         {
             UserId = userId,
             ProviderId = providerId,
             Rating = rating,
             Comment = comment,
         };
+        review.AddDomainEvent(new ReviewCreatedEvent(review.Id, userId, providerId, rating));
+        return review;
     }
 }

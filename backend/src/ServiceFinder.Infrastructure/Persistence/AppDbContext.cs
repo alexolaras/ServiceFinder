@@ -23,6 +23,7 @@ public class AppDbContext : DbContext, IUnitOfWork
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<ConversationReadStatus> ConversationReadStatuses => Set<ConversationReadStatus>();
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
 
     public AppDbContext(DbContextOptions<AppDbContext> options, System.IServiceProvider serviceProvider)
         : base(options)

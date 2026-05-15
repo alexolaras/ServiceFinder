@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptor.dart';
 import '../network/network_info.dart';
+import '../notifications/push_notification_service.dart';
 import '../storage/local_storage.dart';
 import '../storage/secure_storage.dart';
 
@@ -122,6 +123,7 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<NetworkInfo>(
     () => NetworkInfoImpl(connectivity: sl()),
   );
+  sl.registerLazySingleton(() => PushNotificationService(apiClient: sl()));
 
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(apiClient: sl()),

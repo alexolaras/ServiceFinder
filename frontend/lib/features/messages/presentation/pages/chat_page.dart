@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 import '../bloc/chat_bloc.dart';
@@ -36,10 +38,12 @@ class _ChatPageState extends State<ChatPage> {
     super.initState();
     _chatBloc = context.read<ChatBloc>();
     _chatBloc.add(ChatStarted(conversationId: widget.conversationId));
+    sl<PushNotificationService>().setActiveConversation(widget.conversationId);
   }
 
   @override
   void dispose() {
+    sl<PushNotificationService>().setActiveConversation(null);
     _chatBloc.add(ChatLeft(conversationId: widget.conversationId));
     _inputController.dispose();
     _scrollController.dispose();
