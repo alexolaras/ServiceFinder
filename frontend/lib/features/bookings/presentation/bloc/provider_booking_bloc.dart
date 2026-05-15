@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecases/usecase.dart';
+import '../../data/datasources/booking_signalr_service.dart';
 import '../../domain/usecases/complete_booking_usecase.dart';
 import '../../domain/usecases/confirm_booking_usecase.dart';
 import '../../domain/usecases/get_provider_bookings_usecase.dart';
@@ -15,6 +17,8 @@ class ProviderBookingBloc
   final MarkBookingInProgressUseCase _markBookingInProgressUseCase;
   final CompleteBookingUseCase _completeBookingUseCase;
   final ProviderCancelBookingUseCase _providerCancelBookingUseCase;
+  final BookingSignalRService _signalRService;
+  StreamSubscription? _realtimeSub;
 
   ProviderBookingBloc({
     required GetProviderBookingsUseCase getProviderBookingsUseCase,
@@ -22,17 +26,24 @@ class ProviderBookingBloc
     required MarkBookingInProgressUseCase markBookingInProgressUseCase,
     required CompleteBookingUseCase completeBookingUseCase,
     required ProviderCancelBookingUseCase providerCancelBookingUseCase,
+    required BookingSignalRService signalRService,
   })  : _getProviderBookingsUseCase = getProviderBookingsUseCase,
         _confirmBookingUseCase = confirmBookingUseCase,
         _markBookingInProgressUseCase = markBookingInProgressUseCase,
         _completeBookingUseCase = completeBookingUseCase,
         _providerCancelBookingUseCase = providerCancelBookingUseCase,
+        _signalRService = signalRService,
         super(const ProviderBookingInitial()) {
     on<ProviderBookingsFetchRequested>(_onFetch);
     on<ProviderBookingConfirmed>(_onConfirm);
     on<ProviderBookingStartedRequested>(_onStart);
     on<ProviderBookingCompleted>(_onComplete);
     on<ProviderBookingCancelled>(_onCancel);
+    on<ProviderBookingRealtimeReceived>(_onRealtime);
+
+    _realtimeSub = _signalRService.onBookingChanged.listen((event) {
+      add(ProviderBookingRealtimeReceived(bookingId: event.bookingId));
+    });
   }
 
   Future<void> _onFetch(
@@ -84,4 +95,21 @@ class ProviderBookingBloc
     Emitter<ProviderBookingState> emit,
   ) =>
       _runAction(event.bookingId, _providerCancelBookingUseCase.call, emit);
+
+  Future<void> _onRealtime(
+    ProviderBookingRealtimeReceived event,
+    Emitter<ProviderBookingState> emit,
+  ) async {
+    final result = await _getProviderBookingsUseCase(const NoParams());
+    result.fold(
+      (_) {},
+      (bookings) => emit(ProviderBookingsLoaded(bookings: bookings)),
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _realtimeSub?.cancel();
+    return super.close();
+  }
 }

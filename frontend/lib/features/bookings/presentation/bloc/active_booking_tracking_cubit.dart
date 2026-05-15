@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/usecases/usecase.dart';
+import '../../data/datasources/booking_signalr_service.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/usecases/get_user_bookings_usecase.dart';
 import 'active_booking_tracking_state.dart';
@@ -10,11 +12,17 @@ import 'active_booking_tracking_state.dart';
 /// style for those providers.
 class ActiveBookingTrackingCubit extends Cubit<ActiveBookingTrackingState> {
   final GetUserBookingsUseCase _getUserBookingsUseCase;
+  final BookingSignalRService _signalRService;
+  StreamSubscription? _realtimeSub;
 
   ActiveBookingTrackingCubit({
     required GetUserBookingsUseCase getUserBookingsUseCase,
+    required BookingSignalRService signalRService,
   })  : _getUserBookingsUseCase = getUserBookingsUseCase,
-        super(const ActiveBookingTrackingState());
+        _signalRService = signalRService,
+        super(const ActiveBookingTrackingState()) {
+    _realtimeSub = _signalRService.onBookingChanged.listen((_) => load());
+  }
 
   Future<void> load() async {
     final result = await _getUserBookingsUseCase(const NoParams());
@@ -28,5 +36,11 @@ class ActiveBookingTrackingCubit extends Cubit<ActiveBookingTrackingState> {
         emit(ActiveBookingTrackingState(trackedProviderIds: ids));
       },
     );
+  }
+
+  @override
+  Future<void> close() {
+    _realtimeSub?.cancel();
+    return super.close();
   }
 }

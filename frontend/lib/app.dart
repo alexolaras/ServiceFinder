@@ -13,6 +13,7 @@ import 'core/notifications/push_notification_service.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
+import 'features/bookings/data/datasources/booking_signalr_service.dart';
 import 'features/bookings/presentation/bloc/active_booking_tracking_cubit.dart';
 import 'features/bookings/presentation/bloc/booking_bloc.dart';
 import 'features/map/presentation/bloc/map_bloc.dart';
@@ -29,17 +30,23 @@ class App extends StatefulWidget {
   State<App> createState() => _AppState();
 }
 
-class _AppState extends State<App> {
+class _AppState extends State<App> with WidgetsBindingObserver {
   late final AuthBloc _authBloc;
   late final StreamSubscription<AuthBusEvent> _authBusSub;
+  late final StreamSubscription<AuthState> _authStateSub;
   late final PushNotificationService _pushService;
+  late final BookingSignalRService _bookingSignalR;
   StreamSubscription<Uri>? _deepLinkSub;
   bool _pushRegistered = false;
+  bool _signalRConnected = false;
 
   @override
   void initState() {
     super.initState();
-    _authBloc = sl<AuthBloc>()..add(const AuthCheckCachedUser());
+    WidgetsBinding.instance.addObserver(this);
+    _authBloc = sl<AuthBloc>();
+    _authStateSub = _authBloc.stream.listen(_handleAuthStateChange);
+    _authBloc.add(const AuthCheckCachedUser());
     _authBusSub = AuthEventBus.stream.listen((event) {
       if (event == AuthBusEvent.forceLogout) {
         _authBloc.add(const AuthLogoutRequested());
@@ -47,8 +54,15 @@ class _AppState extends State<App> {
     });
     _pushService = sl<PushNotificationService>();
     _pushService.onNotificationTap = _handleNotificationTap;
-    _pushService.init();
+    _bookingSignalR = sl<BookingSignalRService>();
     _initDeepLinks();
+    // Init push service before reacting to auth state, so registerWithBackend
+    // runs after FCM listeners and notification channel are ready.
+    _pushService.init().whenComplete(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _handleAuthStateChange(_authBloc.state);
+      });
+    });
   }
 
   Future<void> _initDeepLinks() async {
@@ -98,20 +112,44 @@ class _AppState extends State<App> {
   }
 
   Future<void> _handleAuthStateChange(AuthState state) async {
-    if (state is AuthAuthenticated && !_pushRegistered) {
-      _pushRegistered = true;
-      await _pushService.registerWithBackend();
-    } else if (state is AuthUnauthenticated && _pushRegistered) {
-      _pushRegistered = false;
-      await _pushService.unregisterFromBackend();
+    if (state is AuthAuthenticated) {
+      if (!_pushRegistered) {
+        _pushRegistered = true;
+        await _pushService.registerWithBackend();
+      }
+      if (!_signalRConnected) {
+        _signalRConnected = true;
+        await _bookingSignalR.connect();
+      }
+    } else if (state is AuthUnauthenticated) {
+      if (_pushRegistered) {
+        _pushRegistered = false;
+        await _pushService.unregisterFromBackend();
+      }
+      if (_signalRConnected) {
+        _signalRConnected = false;
+        await _bookingSignalR.disconnect();
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _signalRConnected &&
+        !_bookingSignalR.isConnected) {
+      _bookingSignalR.connect();
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _deepLinkSub?.cancel();
     _authBusSub.cancel();
+    _authStateSub.cancel();
     _pushService.dispose();
+    _bookingSignalR.dispose();
     _authBloc.close();
     super.dispose();
   }
@@ -134,7 +172,6 @@ class _AppState extends State<App> {
       ],
       child: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
-          _handleAuthStateChange(state);
           if (state is AuthUnauthenticated) {
             AppRouter.router.go('/login');
           }

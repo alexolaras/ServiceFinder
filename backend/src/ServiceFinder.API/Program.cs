@@ -30,6 +30,8 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.PropertyNamingPolicy =
             System.Text.Json.JsonNamingPolicy.SnakeCaseLower;
+        options.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 
 builder.Services.AddHttpContextAccessor();
@@ -92,6 +94,7 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHub<LocationHub>("/hubs/location");
 app.MapHub<ChatHub>("/hubs/chat");
+app.MapHub<BookingHub>("/hubs/bookings");
 
 // Hangfire dashboard — auth-gated; in Development allow any user, in Production require auth
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
@@ -103,6 +106,13 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
 if (app.Environment.IsDevelopment())
 {
     await DataSeeder.SeedAsync(app.Services);
+}
+
+// Eagerly initialize FCM so init success/failure shows in startup logs
+// rather than waiting for the first push (which silently no-ops on failure).
+using (var startupScope = app.Services.CreateScope())
+{
+    _ = startupScope.ServiceProvider.GetRequiredService<IPushNotificationService>();
 }
 
 app.Run();

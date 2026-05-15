@@ -34,14 +34,27 @@ public sealed class FcmPushNotificationService : IPushNotificationService
     public async Task SendToUserAsync(Guid userId, PushPayload payload, CancellationToken ct = default)
     {
         var deviceTokens = await _tokens.GetByUserIdAsync(userId, ct);
-        if (deviceTokens.Count == 0) return;
+        if (deviceTokens.Count == 0)
+        {
+            _logger.LogWarning(
+                "Push '{Title}' for user {UserId} skipped: no device tokens registered.",
+                payload.Title, userId);
+            return;
+        }
+        _logger.LogInformation(
+            "Sending push '{Title}' to user {UserId} ({TokenCount} tokens).",
+            payload.Title, userId, deviceTokens.Count);
         await SendToTokensAsync(deviceTokens.Select(d => d.Token), payload, ct);
     }
 
     public async Task SendToUsersAsync(IEnumerable<Guid> userIds, PushPayload payload, CancellationToken ct = default)
     {
         var deviceTokens = await _tokens.GetByUserIdsAsync(userIds, ct);
-        if (deviceTokens.Count == 0) return;
+        if (deviceTokens.Count == 0)
+        {
+            _logger.LogWarning("Push '{Title}' skipped: no device tokens for any recipient.", payload.Title);
+            return;
+        }
         await SendToTokensAsync(deviceTokens.Select(d => d.Token), payload, ct);
     }
 
@@ -59,6 +72,8 @@ public sealed class FcmPushNotificationService : IPushNotificationService
         var notification = new Notification { Title = payload.Title, Body = payload.Body };
         var data = payload.Data.ToDictionary(kv => kv.Key, kv => kv.Value);
         var invalidTokens = new List<string>();
+        var successCount = 0;
+        var failureCount = 0;
 
         for (var i = 0; i < list.Count; i += MulticastBatchSize)
         {
@@ -68,11 +83,25 @@ public sealed class FcmPushNotificationService : IPushNotificationService
                 Tokens = batch,
                 Notification = notification,
                 Data = data,
+                Android = new AndroidConfig
+                {
+                    Priority = Priority.High,
+                    Notification = new AndroidNotification
+                    {
+                        ChannelId = "default_channel",
+                    },
+                },
+                Apns = new ApnsConfig
+                {
+                    Aps = new Aps { Sound = "default" },
+                },
             };
 
             try
             {
                 var response = await _messaging.SendEachForMulticastAsync(message, ct);
+                successCount += response.SuccessCount;
+                failureCount += response.FailureCount;
                 for (var j = 0; j < response.Responses.Count; j++)
                 {
                     var r = response.Responses[j];
@@ -93,6 +122,10 @@ public sealed class FcmPushNotificationService : IPushNotificationService
                 _logger.LogError(ex, "FCM multicast send threw");
             }
         }
+
+        _logger.LogInformation(
+            "FCM send '{Title}': {Success} succeeded, {Failure} failed (of {Total} tokens).",
+            payload.Title, successCount, failureCount, list.Count);
 
         if (invalidTokens.Count > 0)
         {
@@ -120,11 +153,13 @@ public sealed class FcmPushNotificationService : IPushNotificationService
             {
                 if (!string.IsNullOrWhiteSpace(settings.CredentialsJson))
                 {
-                    credential = CredentialFactory.FromJson<GoogleCredential>(settings.CredentialsJson);
+                    var svc = CredentialFactory.FromJson<ServiceAccountCredential>(settings.CredentialsJson);
+                    credential = GoogleCredential.FromServiceAccountCredential(svc);
                 }
                 else if (!string.IsNullOrWhiteSpace(settings.CredentialsFilePath) && File.Exists(settings.CredentialsFilePath))
                 {
-                    credential = CredentialFactory.FromFile<GoogleCredential>(settings.CredentialsFilePath);
+                    var svc = CredentialFactory.FromFile<ServiceAccountCredential>(settings.CredentialsFilePath);
+                    credential = GoogleCredential.FromServiceAccountCredential(svc);
                 }
             }
             catch (Exception ex)
@@ -140,6 +175,7 @@ public sealed class FcmPushNotificationService : IPushNotificationService
             }
 
             _app = FirebaseApp.Create(new AppOptions { Credential = credential });
+            logger.LogInformation("FCM initialized successfully.");
             return FirebaseMessaging.GetMessaging(_app);
         }
     }

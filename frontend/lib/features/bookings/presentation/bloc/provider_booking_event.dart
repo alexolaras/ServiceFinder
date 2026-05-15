@@ -46,3 +46,12 @@ class ProviderBookingCancelled extends ProviderBookingEvent {
   @override
   List<Object?> get props => [bookingId];
 }
+
+class ProviderBookingRealtimeReceived extends ProviderBookingEvent {
+  final String bookingId;
+
+  const ProviderBookingRealtimeReceived({required this.bookingId});
+
+  @override
+  List<Object?> get props => [bookingId];
+}

@@ -55,3 +55,12 @@ class BookedSlotsFetchRequested extends BookingEvent {
   @override
   List<Object?> get props => [providerId, date];
 }
+
+class BookingRealtimeReceived extends BookingEvent {
+  final String bookingId;
+
+  const BookingRealtimeReceived({required this.bookingId});
+
+  @override
+  List<Object?> get props => [bookingId];
+}

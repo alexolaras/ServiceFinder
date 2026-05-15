@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
+import '../../data/datasources/booking_signalr_service.dart';
 import '../../domain/usecases/cancel_booking_usecase.dart';
 import '../../domain/usecases/create_booking_usecase.dart';
 import '../../domain/usecases/get_booked_slots_usecase.dart';
@@ -13,21 +15,30 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   final GetUserBookingsUseCase _getUserBookingsUseCase;
   final CancelBookingUseCase _cancelBookingUseCase;
   final GetBookedSlotsUseCase _getBookedSlotsUseCase;
+  final BookingSignalRService _signalRService;
+  StreamSubscription? _realtimeSub;
 
   BookingBloc({
     required CreateBookingUseCase createBookingUseCase,
     required GetUserBookingsUseCase getUserBookingsUseCase,
     required CancelBookingUseCase cancelBookingUseCase,
     required GetBookedSlotsUseCase getBookedSlotsUseCase,
+    required BookingSignalRService signalRService,
   })  : _createBookingUseCase = createBookingUseCase,
         _getUserBookingsUseCase = getUserBookingsUseCase,
         _cancelBookingUseCase = cancelBookingUseCase,
         _getBookedSlotsUseCase = getBookedSlotsUseCase,
+        _signalRService = signalRService,
         super(const BookingInitial()) {
     on<BookingCreateRequested>(_onCreate);
     on<BookingsFetchRequested>(_onFetch);
     on<BookingCancelRequested>(_onCancel);
     on<BookedSlotsFetchRequested>(_onFetchBookedSlots);
+    on<BookingRealtimeReceived>(_onRealtime);
+
+    _realtimeSub = _signalRService.onBookingChanged.listen((event) {
+      add(BookingRealtimeReceived(bookingId: event.bookingId));
+    });
   }
 
   Future<void> _onCreate(
@@ -91,5 +102,22 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       (failure) => emit(BookingError(message: failure.message)),
       (slots) => emit(BookedSlotsLoaded(bookedSlots: slots)),
     );
+  }
+
+  Future<void> _onRealtime(
+    BookingRealtimeReceived event,
+    Emitter<BookingState> emit,
+  ) async {
+    final result = await _getUserBookingsUseCase(const NoParams());
+    result.fold(
+      (_) {},
+      (bookings) => emit(BookingsLoaded(bookings: bookings)),
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _realtimeSub?.cancel();
+    return super.close();
   }
 }

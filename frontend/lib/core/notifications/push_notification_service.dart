@@ -59,23 +59,39 @@ class PushNotificationService {
 
   /// Call after successful login. Fetches the device token and posts it to the API.
   Future<void> registerWithBackend() async {
+    String? token;
     try {
-      final token = await _messaging.getToken();
-      if (token == null) {
-        AppLogger.info('FCM token unavailable');
-        return;
-      }
-      _currentToken = token;
-      await _postToken(token);
-
-      _tokenRefreshSub?.cancel();
-      _tokenRefreshSub = _messaging.onTokenRefresh.listen((newToken) async {
-        _currentToken = newToken;
-        await _postToken(newToken);
-      });
+      token = await _messaging.getToken();
     } catch (e, st) {
-      AppLogger.error(e, st, 'PushNotificationService.registerWithBackend');
+      AppLogger.error(e, st,
+          'FCM getToken failed — emulator likely missing Google Play Services.');
+      return;
     }
+    if (token == null || token.isEmpty) {
+      AppLogger.warning(
+          'FCM token unavailable — emulator may be missing Google Play Services.');
+      return;
+    }
+    _currentToken = token;
+    AppLogger.info('FCM token acquired: ${token.substring(0, 16)}…');
+    try {
+      await _postToken(token);
+      AppLogger.info('Device token registered with backend.');
+    } catch (e, st) {
+      AppLogger.error(e, st,
+          'Failed to register device token with backend — push will not deliver.');
+      return;
+    }
+
+    _tokenRefreshSub?.cancel();
+    _tokenRefreshSub = _messaging.onTokenRefresh.listen((newToken) async {
+      _currentToken = newToken;
+      try {
+        await _postToken(newToken);
+      } catch (e, st) {
+        AppLogger.error(e, st, 'Failed to register refreshed FCM token.');
+      }
+    });
   }
 
   /// Call on logout — deletes the token on the server and clears the local FCM token.

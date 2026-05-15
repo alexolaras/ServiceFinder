@@ -19,10 +19,31 @@ class MessagesPage extends StatefulWidget {
   State<MessagesPage> createState() => _MessagesPageState();
 }
 
-class _MessagesPageState extends State<MessagesPage> {
+class _MessagesPageState extends State<MessagesPage>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    context
+        .read<ConversationsBloc>()
+        .add(const ConversationsFetchRequested());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    }
+  }
+
+  Future<void> _refresh() async {
     context
         .read<ConversationsBloc>()
         .add(const ConversationsFetchRequested());
@@ -34,8 +55,12 @@ class _MessagesPageState extends State<MessagesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.offWhite,
-      body: CustomScrollView(
-        slivers: [
+      body: RefreshIndicator(
+        color: AppColors.amber,
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
           // ── Header ──
           SliverToBoxAdapter(
             child: Container(
@@ -141,7 +166,8 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
-        ],
+          ],
+        ),
       ),
     );
   }

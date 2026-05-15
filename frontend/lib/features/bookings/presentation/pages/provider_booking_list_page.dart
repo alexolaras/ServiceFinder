@@ -22,13 +22,34 @@ class ProviderBookingListPage extends StatefulWidget {
       _ProviderBookingListPageState();
 }
 
-class _ProviderBookingListPageState extends State<ProviderBookingListPage> {
+class _ProviderBookingListPageState extends State<ProviderBookingListPage>
+    with WidgetsBindingObserver {
   int _activeTab = 0;
   final _tabs = ['Upcoming', 'Active', 'History'];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    context
+        .read<ProviderBookingBloc>()
+        .add(const ProviderBookingsFetchRequested());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    }
+  }
+
+  Future<void> _refresh() async {
     context
         .read<ProviderBookingBloc>()
         .add(const ProviderBookingsFetchRequested());
@@ -57,8 +78,12 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.offWhite,
-      body: CustomScrollView(
-        slivers: [
+      body: RefreshIndicator(
+        color: AppColors.amber,
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
           // ── Header ──
           SliverToBoxAdapter(
             child: Container(
@@ -231,7 +256,8 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage> {
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxxl)),
-        ],
+          ],
+        ),
       ),
     );
   }
