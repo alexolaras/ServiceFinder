@@ -45,6 +45,13 @@ public class BookingRepository : IBookingRepository
             b.ScheduledAt.AddMinutes(durationMinutes) > windowStart, ct);
     }
 
+    public Task<bool> HasOtherInProgressAsync(
+        Guid providerId, Guid excludeBookingId, CancellationToken ct = default)
+        => _db.Bookings.AnyAsync(b =>
+            b.ProviderId == providerId &&
+            b.Id != excludeBookingId &&
+            b.Status == BookingStatus.InProgress, ct);
+
     public async Task<List<DateTime>> GetBookedSlotsAsync(
         Guid providerId, DateTime dateUtc, CancellationToken ct = default)
     {

@@ -22,4 +22,12 @@ abstract class LocationRepository {
 
   /// Disconnects from the LocationHub.
   Future<void> disconnectFromLocationHub();
+
+  /// Joins a booking-specific group (fine, per-fix stream).
+  Future<void> joinBookingTracking(String bookingId);
+  Future<void> leaveBookingTracking(String bookingId);
+
+  /// Joins a geohash tile group (coarse public map stream).
+  Future<void> joinTileTracking(String geohash);
+  Future<void> leaveTileTracking(String geohash);
 }

@@ -35,7 +35,19 @@ builder.Services.AddControllers()
     });
 
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSignalR();
+builder.Services.AddSingleton<ProviderBroadcastRateLimiter>();
+
+var signalRBuilder = builder.Services.AddSignalR();
+
+// Optional Redis backplane for horizontal scaling. When REDIS_CONNECTION is
+// unset the app falls back to a single-server SignalR setup; up to ~10k
+// concurrent connections still work fine on one node.
+var redisConnection = builder.Configuration.GetConnectionString("Redis")
+    ?? Environment.GetEnvironmentVariable("REDIS_CONNECTION");
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    signalRBuilder.AddStackExchangeRedis(redisConnection);
+}
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

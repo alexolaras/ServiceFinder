@@ -153,7 +153,29 @@ class _BookingListPageState extends State<BookingListPage>
               child: SizedBox(height: AppSpacing.lg)),
 
           // ── Booking List ──
-          BlocBuilder<BookingBloc, BookingState>(
+          BlocConsumer<BookingBloc, BookingState>(
+            listenWhen: (_, current) =>
+                current is BookingCancelled || current is BookingError,
+            listener: (context, state) {
+              if (state is BookingCancelled) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Booking cancelled'),
+                    backgroundColor: AppColors.emerald,
+                  ),
+                );
+                context
+                    .read<BookingBloc>()
+                    .add(const BookingsFetchRequested());
+              } else if (state is BookingError) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.message),
+                    backgroundColor: AppColors.coral,
+                  ),
+                );
+              }
+            },
             buildWhen: (previous, current) =>
                 current is BookingsLoaded ||
                 current is BookingLoading ||
@@ -184,7 +206,22 @@ class _BookingListPageState extends State<BookingListPage>
                     separatorBuilder: (context, _) =>
                         const SizedBox(height: AppSpacing.md),
                     itemBuilder: (context, index) {
-                      return BookingCard(booking: filtered[index])
+                      final booking = filtered[index];
+                      return BookingCard(
+                        booking: booking,
+                        onCancel: () => context
+                            .read<BookingBloc>()
+                            .add(BookingCancelRequested(bookingId: booking.id)),
+                        onViewDetails: () => context.pushNamed(
+                          RouteNames.bookingDetail,
+                          pathParameters: {'id': booking.id},
+                          extra: booking,
+                        ),
+                        onRebook: () => context.pushNamed(
+                          RouteNames.bookingForm,
+                          queryParameters: {'providerId': booking.providerId},
+                        ),
+                      )
                           .animate()
                           .fadeIn(
                             delay: Duration(milliseconds: index * 80),

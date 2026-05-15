@@ -74,4 +74,20 @@ class LocationRepositoryImpl implements LocationRepository {
   Future<void> disconnectFromLocationHub() async {
     await _locationSignalRService.disconnect();
   }
+
+  @override
+  Future<void> joinBookingTracking(String bookingId) =>
+      _locationSignalRService.joinBookingTracking(bookingId);
+
+  @override
+  Future<void> leaveBookingTracking(String bookingId) =>
+      _locationSignalRService.leaveBookingTracking(bookingId);
+
+  @override
+  Future<void> joinTileTracking(String geohash) =>
+      _locationSignalRService.joinTileTracking(geohash);
+
+  @override
+  Future<void> leaveTileTracking(String geohash) =>
+      _locationSignalRService.leaveTileTracking(geohash);
 }

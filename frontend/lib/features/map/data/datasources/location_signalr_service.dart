@@ -94,8 +94,8 @@ class LocationSignalRService {
     }
   }
 
-  /// Sends the authenticated provider's current location to all connected
-  /// clients via the SignalR hub.
+  /// Provider-only. Server scopes the broadcast to the provider's active
+  /// in-progress booking groups (fine stream).
   Future<void> broadcastLocationUpdate({
     required double latitude,
     required double longitude,
@@ -108,6 +108,44 @@ class LocationSignalRService {
       );
     } catch (e, st) {
       AppLogger.error(e, st, 'LocationSignalRService:broadcastLocationUpdate');
+    }
+  }
+
+  Future<void> joinBookingTracking(String bookingId) async {
+    if (!isConnected) await connect();
+    if (!isConnected) return;
+    try {
+      await _hubConnection!.invoke('JoinBookingTracking', args: [bookingId]);
+    } catch (e, st) {
+      AppLogger.error(e, st, 'LocationSignalRService:joinBookingTracking');
+    }
+  }
+
+  Future<void> leaveBookingTracking(String bookingId) async {
+    if (!isConnected) return;
+    try {
+      await _hubConnection!.invoke('LeaveBookingTracking', args: [bookingId]);
+    } catch (e, st) {
+      AppLogger.error(e, st, 'LocationSignalRService:leaveBookingTracking');
+    }
+  }
+
+  Future<void> joinTileTracking(String geohash) async {
+    if (!isConnected) await connect();
+    if (!isConnected) return;
+    try {
+      await _hubConnection!.invoke('JoinTileTracking', args: [geohash]);
+    } catch (e, st) {
+      AppLogger.error(e, st, 'LocationSignalRService:joinTileTracking');
+    }
+  }
+
+  Future<void> leaveTileTracking(String geohash) async {
+    if (!isConnected) return;
+    try {
+      await _hubConnection!.invoke('LeaveTileTracking', args: [geohash]);
+    } catch (e, st) {
+      AppLogger.error(e, st, 'LocationSignalRService:leaveTileTracking');
     }
   }
 

@@ -139,6 +139,11 @@ class _DetailContent extends StatelessWidget {
                       _NameRow(provider: provider),
                       const SizedBox(height: AppSpacing.xxl),
 
+                      if (!provider.isAvailable) ...[
+                        _BusyBanner(),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
+
                       // ── Trust signals ──
                       _TrustBar(provider: provider),
                       const SizedBox(height: AppSpacing.xxxl),
@@ -308,6 +313,41 @@ class _NameRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Busy banner — shown when provider is currently on another job
+// ─────────────────────────────────────────────────────────
+
+class _BusyBanner extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.amber.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.amber.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.work_outline_rounded,
+              size: 18, color: AppColors.amber),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              'Currently on a job. You can still book for a later time.',
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.textPrimary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

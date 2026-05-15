@@ -27,6 +27,7 @@ import '../../../service_categories/presentation/bloc/category_state.dart';
 import '../bloc/map_bloc.dart';
 import '../bloc/map_event.dart';
 import '../bloc/map_state.dart';
+import '../utils/geohash.dart' as sf_geo;
 import '../utils/marker_icon_cache.dart';
 import '../utils/provider_cluster_item.dart';
 import '../utils/provider_marker_painter.dart';
@@ -45,7 +46,7 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage> {
+class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   GoogleMapController? _mapController;
   final Completer<GoogleMapController> _mapReady =
       Completer<GoogleMapController>();
@@ -78,10 +79,12 @@ class _MapPageState extends State<MapPage> {
   bool _showSearchHere = false;
   double? _radiusDraft;
   Timer? _searchHereDebounce;
+  Timer? _tileDebounce;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _mapBloc = context.read<MapBloc>();
     _clusterManager = ClusterManager<ProviderClusterItem>(
       const [],
@@ -93,6 +96,18 @@ class _MapPageState extends State<MapPage> {
     _mapBloc.add(const MapLoadRequested());
     _mapBloc.add(const MapLocationHubConnected());
     _sheetController.addListener(_onSheetSizeChanged);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _mapBloc.add(const MapLocationHubDisconnected());
+    } else if (state == AppLifecycleState.resumed) {
+      _mapBloc.add(const MapLocationHubConnected());
+      _refreshTileSubscriptions();
+    }
   }
 
   @override
@@ -109,12 +124,14 @@ class _MapPageState extends State<MapPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _mapBloc.add(const MapLocationHubDisconnected());
     _mapController?.dispose();
     _searchController.dispose();
     _sheetController.removeListener(_onSheetSizeChanged);
     _sheetController.dispose();
     _searchHereDebounce?.cancel();
+    _tileDebounce?.cancel();
     super.dispose();
   }
 
@@ -418,6 +435,29 @@ class _MapPageState extends State<MapPage> {
       const Duration(milliseconds: 500),
       _evaluateSearchHere,
     );
+    _tileDebounce?.cancel();
+    _tileDebounce = Timer(
+      const Duration(milliseconds: 300),
+      _refreshTileSubscriptions,
+    );
+  }
+
+  Future<void> _refreshTileSubscriptions() async {
+    final controller = _mapController;
+    if (controller == null) return;
+    try {
+      final bounds = await controller.getVisibleRegion();
+      final tiles = sf_geo.Geohash.coveringTiles(
+        northLat: bounds.northeast.latitude,
+        southLat: bounds.southwest.latitude,
+        eastLng: bounds.northeast.longitude,
+        westLng: bounds.southwest.longitude,
+      );
+      _mapBloc.add(MapTilesChanged(tiles));
+    } catch (_) {
+      // getVisibleRegion can fail right after creation; the next camera idle
+      // tick will retry.
+    }
   }
 
   void _evaluateSearchHere() {

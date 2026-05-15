@@ -1,22 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../di/injection_container.dart';
+import '../../../features/map/services/provider_location_broadcast_service.dart';
 import '../theme/app_colors.dart';
 
 /// Shell scaffold with bottom navigation for the 5 main tabs.
-class MainShell extends StatelessWidget {
+class MainShell extends StatefulWidget {
   final StatefulNavigationShell navigationShell;
 
   const MainShell({super.key, required this.navigationShell});
 
   @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  late final ProviderLocationBroadcastService _locationBroadcaster;
+
+  @override
+  void initState() {
+    super.initState();
+    _locationBroadcaster = sl<ProviderLocationBroadcastService>();
+    _locationBroadcaster.start();
+  }
+
+  @override
+  void dispose() {
+    _locationBroadcaster.stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      body: widget.navigationShell,
       bottomNavigationBar: _BottomNavBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: (index) => navigationShell.goBranch(
+        currentIndex: widget.navigationShell.currentIndex,
+        onTap: (index) => widget.navigationShell.goBranch(
           index,
-          initialLocation: index == navigationShell.currentIndex,
+          initialLocation: index == widget.navigationShell.currentIndex,
         ),
       ),
     );

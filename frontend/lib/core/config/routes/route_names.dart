@@ -24,6 +24,7 @@ class RouteNames {
   // Bookings
   static const String bookingForm = 'bookingForm';
   static const String bookingList = 'bookingList';
+  static const String bookingDetail = 'bookingDetail';
 
   // Profile
   static const String profile = 'profile';

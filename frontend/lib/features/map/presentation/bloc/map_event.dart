@@ -105,3 +105,16 @@ class MapLocationHubConnected extends MapEvent {
 class MapLocationHubDisconnected extends MapEvent {
   const MapLocationHubDisconnected();
 }
+
+/// Updates the set of geohash tile groups the connection is subscribed to.
+/// Driven by the map page on camera idle. The bloc diffs against the current
+/// set and issues only the deltas to keep server load proportional to
+/// viewers-in-tile.
+class MapTilesChanged extends MapEvent {
+  final Set<String> tiles;
+
+  const MapTilesChanged(this.tiles);
+
+  @override
+  List<Object?> get props => [tiles];
+}

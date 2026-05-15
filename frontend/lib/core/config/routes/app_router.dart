@@ -10,7 +10,9 @@ import 'main_shell.dart';
 import '../../../features/auth/presentation/pages/login_page.dart';
 import '../../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../../features/auth/presentation/pages/reset_password_page.dart';
+import '../../../features/bookings/domain/entities/booking_entity.dart';
 import '../../../features/bookings/presentation/bloc/provider_booking_bloc.dart';
+import '../../../features/bookings/presentation/pages/booking_details_page.dart';
 import '../../../features/bookings/presentation/pages/booking_form_page.dart';
 import '../../../features/bookings/presentation/pages/booking_list_page.dart';
 import '../../../features/bookings/presentation/pages/provider_booking_list_page.dart';
@@ -196,6 +198,20 @@ class AppRouter {
                             (extra?['providerRating'] as num?)?.toDouble(),
                         availability: availability,
                         services: services,
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    name: RouteNames.bookingDetail,
+                    builder: (context, state) {
+                      final id = state.pathParameters['id'] ?? '';
+                      final initial = state.extra is BookingEntity
+                          ? state.extra as BookingEntity
+                          : null;
+                      return BookingDetailsPage(
+                        bookingId: id,
+                        initialBooking: initial,
                       );
                     },
                   ),

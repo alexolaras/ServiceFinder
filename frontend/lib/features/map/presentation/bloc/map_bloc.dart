@@ -27,6 +27,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
   final LocationRepository _locationRepository;
 
   StreamSubscription? _locationSubscription;
+  Set<String> _subscribedTiles = const {};
 
   MapBloc({
     required GetCurrentLocationUseCase getCurrentLocationUseCase,
@@ -52,6 +53,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
     on<MapLocationHubDisconnected>(_onLocationHubDisconnected);
     on<MapProviderLocationUpdated>(_onProviderLocationUpdated);
     on<MapSendProviderLocation>(_onSendProviderLocation);
+    on<MapTilesChanged>(_onTilesChanged);
   }
 
   Future<void> _onLoad(
@@ -239,7 +241,26 @@ class MapBloc extends Bloc<MapEvent, MapState> {
   ) async {
     _locationSubscription?.cancel();
     _locationSubscription = null;
+    for (final tile in _subscribedTiles) {
+      await _locationRepository.leaveTileTracking(tile);
+    }
+    _subscribedTiles = const {};
     await _locationRepository.disconnectFromLocationHub();
+  }
+
+  Future<void> _onTilesChanged(
+    MapTilesChanged event,
+    Emitter<MapState> emit,
+  ) async {
+    final toJoin = event.tiles.difference(_subscribedTiles);
+    final toLeave = _subscribedTiles.difference(event.tiles);
+    for (final t in toLeave) {
+      await _locationRepository.leaveTileTracking(t);
+    }
+    for (final t in toJoin) {
+      await _locationRepository.joinTileTracking(t);
+    }
+    _subscribedTiles = event.tiles;
   }
 
   void _onProviderLocationUpdated(
@@ -249,8 +270,14 @@ class MapBloc extends Bloc<MapEvent, MapState> {
     if (state is! MapLoaded) return;
     final current = state as MapLoaded;
 
+    var changed = false;
     final updatedProviders = current.providers.map((provider) {
       if (provider.id == event.providerId) {
+        if (provider.latitude == event.latitude &&
+            provider.longitude == event.longitude) {
+          return provider;
+        }
+        changed = true;
         return ProviderEntity(
           id: provider.id,
           name: provider.name,
@@ -278,6 +305,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
       return provider;
     }).toList();
 
+    if (!changed) return;
     emit(current.copyWith(providers: updatedProviders));
   }
 

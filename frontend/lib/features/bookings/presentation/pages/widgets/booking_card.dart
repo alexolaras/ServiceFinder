@@ -10,8 +10,17 @@ import '../../../domain/entities/booking_entity.dart';
 /// Card widget displaying a booking with status, details, and actions.
 class BookingCard extends StatelessWidget {
   final BookingEntity booking;
+  final VoidCallback? onCancel;
+  final VoidCallback? onViewDetails;
+  final VoidCallback? onRebook;
 
-  const BookingCard({super.key, required this.booking});
+  const BookingCard({
+    super.key,
+    required this.booking,
+    this.onCancel,
+    this.onViewDetails,
+    this.onRebook,
+  });
 
   String _formatDate(DateTime dt) {
     const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -127,24 +136,26 @@ class BookingCard extends StatelessWidget {
 
               // Action buttons
               if (isUpcoming) ...[
-                _SmallOutlineButton(
-                  label: 'Cancel',
-                  color: AppColors.coral,
-                  icon: Icons.close_rounded,
-                  onPressed: () {},
-                ),
-                const SizedBox(width: AppSpacing.sm),
+                if (booking.status != BookingStatus.inProgress) ...[
+                  _SmallOutlineButton(
+                    label: 'Cancel',
+                    color: AppColors.coral,
+                    icon: Icons.close_rounded,
+                    onPressed: () => _confirmCancel(context),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
                 _SmallFilledButton(
                   label: 'View Details',
                   color: AppColors.navy,
-                  onPressed: () {},
+                  onPressed: onViewDetails,
                 ),
               ] else if (isPast || booking.status == BookingStatus.cancelled) ...[
                 _SmallFilledButton(
                   label: 'Rebook',
                   color: AppColors.amber,
                   icon: Icons.replay_rounded,
-                  onPressed: () {},
+                  onPressed: onRebook,
                 ),
               ],
             ],
@@ -152,6 +163,32 @@ class BookingCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmCancel(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel booking?'),
+        content: const Text(
+          'This will notify the provider that you have cancelled. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.coral),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Cancel booking'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      onCancel?.call();
+    }
   }
 }
 
