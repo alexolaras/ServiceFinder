@@ -21,6 +21,8 @@ BookingModel _$BookingModelFromJson(Map<String, dynamic> json) => BookingModel(
   address: json['address'] as String?,
   price: (json['price'] as num?)?.toDouble(),
   timeSlot: json['time_slot'] as String?,
+  latitude: (json['latitude'] as num?)?.toDouble(),
+  longitude: (json['longitude'] as num?)?.toDouble(),
   customerName: json['customer_name'] as String?,
   customerAvatarUrl: json['customer_avatar_url'] as String?,
 );
@@ -41,6 +43,8 @@ Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
       'address': instance.address,
       'price': instance.price,
       'time_slot': instance.timeSlot,
+      'latitude': instance.latitude,
+      'longitude': instance.longitude,
       'customer_name': instance.customerName,
       'customer_avatar_url': instance.customerAvatarUrl,
     };

@@ -12,6 +12,8 @@ abstract class BookingRepository {
     String? address,
     double? price,
     String? timeSlot,
+    double? latitude,
+    double? longitude,
   });
 
   Future<Either<Failure, List<BookingEntity>>> getUserBookings();

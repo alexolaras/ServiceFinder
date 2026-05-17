@@ -26,6 +26,8 @@ class BookingRepositoryImpl implements BookingRepository {
     String? address,
     double? price,
     String? timeSlot,
+    double? latitude,
+    double? longitude,
   }) async {
     if (!await _networkInfo.isConnected) {
       return const Left(NetworkFailure());
@@ -39,6 +41,8 @@ class BookingRepositoryImpl implements BookingRepository {
         address: address,
         price: price,
         timeSlot: timeSlot,
+        latitude: latitude,
+        longitude: longitude,
       );
       return Right(booking);
     } on ServerException catch (e) {

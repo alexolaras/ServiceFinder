@@ -55,6 +55,8 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         address: event.address,
         price: event.price,
         timeSlot: event.timeSlot,
+        latitude: event.latitude,
+        longitude: event.longitude,
       ),
     );
     result.fold(

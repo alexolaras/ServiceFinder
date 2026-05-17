@@ -46,7 +46,7 @@ class LocationSignalRService {
     final token = await _secureStorage.getAccessToken();
     if (token == null) return;
 
-    const hubUrl = '${AppConfig.baseUrl}/hubs/location';
+    final hubUrl = '${AppConfig.baseUrl}/hubs/location';
 
     _hubConnection = HubConnectionBuilder()
         .withUrl(

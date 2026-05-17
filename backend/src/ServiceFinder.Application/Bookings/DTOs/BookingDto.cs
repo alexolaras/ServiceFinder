@@ -48,6 +48,12 @@ public sealed class BookingDto
     [JsonPropertyName("time_slot")]
     public string? TimeSlot { get; init; }
 
+    [JsonPropertyName("latitude")]
+    public double? Latitude { get; init; }
+
+    [JsonPropertyName("longitude")]
+    public double? Longitude { get; init; }
+
     [JsonPropertyName("customer_name")]
     public string? CustomerName { get; init; }
 
@@ -73,6 +79,8 @@ public sealed class BookingDto
             Address = booking.Address,
             Price = booking.Price,
             TimeSlot = booking.TimeSlot,
+            Latitude = booking.Latitude,
+            Longitude = booking.Longitude,
             CustomerName = booking.User?.Name,
             CustomerAvatarUrl = booking.User?.AvatarUrl,
         };

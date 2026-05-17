@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 import 'core/di/injection_container.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/utils/app_bloc_observer.dart';
@@ -44,6 +45,8 @@ Future<void> main() async {
       }
 
       Bloc.observer = AppBlocObserver();
+
+      await AppConfig.load();
 
       try {
         await Firebase.initializeApp();

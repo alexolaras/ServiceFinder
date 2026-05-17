@@ -24,7 +24,7 @@ class ChatSignalRService {
     final token = await _secureStorage.getAccessToken();
     if (token == null) return;
 
-    const hubUrl = '${AppConfig.baseUrl}/hubs/chat';
+    final hubUrl = '${AppConfig.baseUrl}/hubs/chat';
 
     _hubConnection = HubConnectionBuilder()
         .withUrl(

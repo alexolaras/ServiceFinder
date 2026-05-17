@@ -5,6 +5,7 @@ import '../network/api_client.dart';
 import '../network/api_interceptor.dart';
 import '../network/network_info.dart';
 import '../notifications/push_notification_service.dart';
+import '../services/directions_service.dart';
 import '../storage/local_storage.dart';
 import '../storage/secure_storage.dart';
 
@@ -128,6 +129,7 @@ Future<void> initDependencies() async {
     () => NetworkInfoImpl(connectivity: sl()),
   );
   sl.registerLazySingleton(() => PushNotificationService(apiClient: sl()));
+  sl.registerLazySingleton(() => DirectionsService());
 
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(apiClient: sl()),
@@ -238,7 +240,10 @@ Future<void> initDependencies() async {
         getUserBookingsUseCase: sl(),
         signalRService: sl(),
       ));
-  sl.registerFactory(() => BookingTrackingCubit(locationRepository: sl()));
+  sl.registerFactory(() => BookingTrackingCubit(
+        locationRepository: sl(),
+        directionsService: sl(),
+      ));
   sl.registerFactory(() => BookingBloc(
         createBookingUseCase: sl(),
         getUserBookingsUseCase: sl(),

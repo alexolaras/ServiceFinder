@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,6 +7,16 @@ plugins {
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Single source of truth for local secrets: `frontend/.env` (gitignored).
+// Falls back to env vars (for CI) and finally an empty string so the build
+// never fails the manifest merge — Google Maps will just refuse to render.
+val envFile = rootProject.file("../.env")
+val envProps = Properties().apply {
+    if (envFile.exists()) envFile.inputStream().use(::load)
+}
+fun envValue(key: String): String =
+    envProps.getProperty(key) ?: System.getenv(key) ?: ""
 
 android {
     namespace = "com.example.servicefinder"
@@ -31,6 +43,8 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+
+        manifestPlaceholders["MAPS_API_KEY"] = envValue("GOOGLE_MAPS_API_KEY")
     }
 
     buildTypes {

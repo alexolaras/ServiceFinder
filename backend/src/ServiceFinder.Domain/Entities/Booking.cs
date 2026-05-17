@@ -16,6 +16,8 @@ public class Booking : BaseEntity
     public string? Address { get; private set; }
     public double? Price { get; private set; }
     public string? TimeSlot { get; private set; }
+    public double? Latitude { get; private set; }
+    public double? Longitude { get; private set; }
     public string? ReminderJobIds { get; private set; }
 
     // Navigation
@@ -32,10 +34,24 @@ public class Booking : BaseEntity
         string? serviceType = null,
         string? address = null,
         double? price = null,
-        string? timeSlot = null)
+        string? timeSlot = null,
+        double? latitude = null,
+        double? longitude = null)
     {
         if (scheduledAt <= DateTime.UtcNow)
             throw new DomainException("Booking must be scheduled in the future.");
+
+        if (string.IsNullOrWhiteSpace(address) && (latitude is null || longitude is null))
+            throw new DomainException("Booking requires an address or a map location.");
+
+        if ((latitude is null) != (longitude is null))
+            throw new DomainException("Latitude and longitude must be provided together.");
+
+        if (latitude is { } lat && (lat < -90 || lat > 90))
+            throw new DomainException("Latitude must be between -90 and 90.");
+
+        if (longitude is { } lng && (lng < -180 || lng > 180))
+            throw new DomainException("Longitude must be between -180 and 180.");
 
         var booking = new Booking
         {
@@ -47,6 +63,8 @@ public class Booking : BaseEntity
             Address = address,
             Price = price,
             TimeSlot = timeSlot,
+            Latitude = latitude,
+            Longitude = longitude,
         };
 
         booking.AddDomainEvent(new BookingCreatedEvent(booking.Id, userId, providerId));

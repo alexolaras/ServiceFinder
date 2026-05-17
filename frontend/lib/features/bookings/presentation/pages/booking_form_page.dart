@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
@@ -13,6 +14,7 @@ import '../../../providers/domain/entities/service_entity.dart';
 import '../bloc/booking_bloc.dart';
 import '../bloc/booking_event.dart';
 import '../bloc/booking_state.dart';
+import 'location_picker_page.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 
@@ -49,6 +51,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   int? _selectedServiceIndex;
   final _addressController = TextEditingController();
   final _notesController = TextEditingController();
+  LatLng? _pickedLocation;
 
   final _dates = List.generate(14, (i) => DateTime.now().add(Duration(days: i)));
 
@@ -101,6 +104,32 @@ class _BookingFormPageState extends State<BookingFormPage> {
   }
 
   void _nextStep() {
+    if (_currentStep == 0 && _selectedTimeIndex == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a time slot')),
+      );
+      return;
+    }
+    if (_currentStep == 1) {
+      final address = _addressController.text.trim();
+      final hasPin = _pickedLocation != null;
+      if (!hasPin && address.length < 5) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Pick a location on the map or enter an address so the provider can find you.',
+            ),
+          ),
+        );
+        return;
+      }
+      if (_selectedServiceIndex == null && widget.services.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a service')),
+        );
+        return;
+      }
+    }
     if (_currentStep < 2) {
       setState(() => _currentStep++);
       _pageController.animateToPage(
@@ -149,9 +178,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
     final selectedPrice = _selectedServiceIndex != null
         ? widget.services[_selectedServiceIndex!].basePrice
         : null;
-    final address = _addressController.text.trim().isEmpty
-        ? null
-        : _addressController.text.trim();
+    final addressText = _addressController.text.trim();
+    final address = addressText.isEmpty ? null : addressText;
     final notes = _notesController.text.trim().isEmpty
         ? null
         : _notesController.text.trim();
@@ -165,8 +193,34 @@ class _BookingFormPageState extends State<BookingFormPage> {
             address: address,
             price: selectedPrice,
             timeSlot: selectedSlot,
+            latitude: _pickedLocation?.latitude,
+            longitude: _pickedLocation?.longitude,
           ),
         );
+  }
+
+  Future<void> _openLocationPicker() async {
+    final result = await Navigator.of(context).push<LocationPickResult>(
+      MaterialPageRoute(
+        builder: (_) => LocationPickerPage(
+          initialPosition: _pickedLocation,
+          initialAddress: _addressController.text.trim().isEmpty
+              ? null
+              : _addressController.text.trim(),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _pickedLocation = result.position;
+      if (result.address != null && result.address!.isNotEmpty) {
+        _addressController.text = result.address!;
+      }
+    });
+  }
+
+  void _clearPickedLocation() {
+    setState(() => _pickedLocation = null);
   }
 
   void _onDateSelected(int index) {
@@ -513,13 +567,35 @@ class _BookingFormPageState extends State<BookingFormPage> {
             ],
 
           const SizedBox(height: AppSpacing.lg),
-          Text('Address', style: AppTextStyles.headlineSmall),
+          Row(
+            children: [
+              Text('Location', style: AppTextStyles.headlineSmall),
+              Text(
+                ' *',
+                style: AppTextStyles.headlineSmall
+                    .copyWith(color: AppColors.coral),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Pin it on the map or type the address so the provider can navigate to you.',
+            style: AppTextStyles.labelSmall
+                .copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _LocationPickerTile(
+            picked: _pickedLocation,
+            onPick: _openLocationPicker,
+            onClear: _clearPickedLocation,
+          ),
           const SizedBox(height: AppSpacing.md),
           SfTextField(
             controller: _addressController,
-            hint: 'Enter your address',
+            hint: 'Street, number, city (optional if pinned)',
             prefixIcon:
                 const Icon(Icons.location_on, color: AppColors.textSecondary),
+            onChanged: (_) => setState(() {}),
           ),
 
           const SizedBox(height: AppSpacing.lg),
@@ -628,6 +704,16 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 value: _addressController.text,
               ),
             ],
+            if (_pickedLocation != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _SummaryRow(
+                icon: Icons.pin_drop,
+                label: 'Pinned',
+                value:
+                    '${_pickedLocation!.latitude.toStringAsFixed(5)}, ${_pickedLocation!.longitude.toStringAsFixed(5)}',
+                isMono: true,
+              ),
+            ],
             if (_notesController.text.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.lg),
               _SummaryRow(
@@ -659,6 +745,94 @@ class _BookingFormPageState extends State<BookingFormPage> {
   }
 }
 
+class _LocationPickerTile extends StatelessWidget {
+  final LatLng? picked;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+
+  const _LocationPickerTile({
+    required this.picked,
+    required this.onPick,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPin = picked != null;
+    return InkWell(
+      onTap: onPick,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: hasPin ? AppColors.amber : AppColors.border,
+            width: hasPin ? 1.5 : 1,
+          ),
+          boxShadow: AppShadows.subtle,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: hasPin
+                    ? AppColors.amber.withValues(alpha: 0.15)
+                    : AppColors.offWhite,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(
+                hasPin ? Icons.pin_drop : Icons.map_outlined,
+                size: 20,
+                color: hasPin ? AppColors.amber : AppColors.navy,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    hasPin ? 'Pinned on map' : 'Pick location on map',
+                    style: AppTextStyles.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    hasPin
+                        ? '${picked!.latitude.toStringAsFixed(5)}, ${picked!.longitude.toStringAsFixed(5)}'
+                        : 'Tap to open the map picker',
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (hasPin)
+              IconButton(
+                tooltip: 'Clear pin',
+                icon: const Icon(Icons.close, size: 18),
+                color: AppColors.textSecondary,
+                onPressed: onClear,
+              )
+            else
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.textSecondary,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SummaryRow extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -675,21 +849,25 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, color: AppColors.amber, size: 20),
         const SizedBox(width: AppSpacing.md),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: AppTextStyles.labelSmall),
-            Text(
-              value,
-              style: isMono
-                  ? AppTextStyles.monoSmall
-                      .copyWith(color: AppColors.textPrimary)
-                  : AppTextStyles.titleSmall,
-            ),
-          ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: AppTextStyles.labelSmall),
+              Text(
+                value,
+                style: isMono
+                    ? AppTextStyles.monoSmall
+                        .copyWith(color: AppColors.textPrimary)
+                    : AppTextStyles.titleSmall,
+                softWrap: true,
+              ),
+            ],
+          ),
         ),
       ],
     );

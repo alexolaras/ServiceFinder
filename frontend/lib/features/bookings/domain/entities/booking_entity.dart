@@ -18,6 +18,8 @@ class BookingEntity extends Equatable {
   final String? address;
   final double? price;
   final String? timeSlot;
+  final double? latitude;
+  final double? longitude;
 
   // Customer-side fields (populated only in provider views)
   final String? customerName;
@@ -38,6 +40,8 @@ class BookingEntity extends Equatable {
     this.address,
     this.price,
     this.timeSlot,
+    this.latitude,
+    this.longitude,
     this.customerName,
     this.customerAvatarUrl,
   });
@@ -58,6 +62,8 @@ class BookingEntity extends Equatable {
         address,
         price,
         timeSlot,
+        latitude,
+        longitude,
         customerName,
         customerAvatarUrl,
       ];

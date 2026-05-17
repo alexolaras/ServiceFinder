@@ -53,7 +53,8 @@ public sealed class CreateBookingCommandHandler
 
         var booking = Booking.Create(
             userId, providerId, scheduledAtUtc, request.Notes,
-            request.ServiceType, request.Address, request.Price, request.TimeSlot);
+            request.ServiceType, request.Address, request.Price, request.TimeSlot,
+            request.Latitude, request.Longitude);
 
         await _bookingRepo.AddAsync(booking, ct);
         await _unitOfWork.SaveChangesAsync(ct);

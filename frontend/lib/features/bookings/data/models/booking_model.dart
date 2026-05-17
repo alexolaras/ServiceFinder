@@ -20,6 +20,8 @@ class BookingModel extends BookingEntity {
     super.address,
     super.price,
     @JsonKey(name: 'time_slot') super.timeSlot,
+    super.latitude,
+    super.longitude,
     @JsonKey(name: 'customer_name') super.customerName,
     @JsonKey(name: 'customer_avatar_url') super.customerAvatarUrl,
   });

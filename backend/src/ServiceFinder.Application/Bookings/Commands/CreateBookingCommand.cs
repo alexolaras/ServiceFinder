@@ -10,4 +10,6 @@ public sealed record CreateBookingCommand(
     string? ServiceType = null,
     string? Address = null,
     double? Price = null,
-    string? TimeSlot = null) : IRequest<BookingDto>;
+    string? TimeSlot = null,
+    double? Latitude = null,
+    double? Longitude = null) : IRequest<BookingDto>;

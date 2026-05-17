@@ -25,7 +25,7 @@ class BookingSignalRService {
     final token = await _secureStorage.getAccessToken();
     if (token == null) return;
 
-    const hubUrl = '${AppConfig.baseUrl}/hubs/bookings';
+    final hubUrl = '${AppConfig.baseUrl}/hubs/bookings';
 
     _hubConnection = HubConnectionBuilder()
         .withUrl(

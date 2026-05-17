@@ -12,6 +12,8 @@ abstract class BookingRemoteDataSource {
     String? address,
     double? price,
     String? timeSlot,
+    double? latitude,
+    double? longitude,
   });
 
   Future<List<BookingModel>> getUserBookings();
@@ -49,6 +51,8 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     String? address,
     double? price,
     String? timeSlot,
+    double? latitude,
+    double? longitude,
   }) async {
     try {
       final response = await _apiClient.dio.post(
@@ -61,6 +65,8 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
           if (address != null) 'address': address,
           if (price != null) 'price': price,
           if (timeSlot != null) 'time_slot': timeSlot,
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
         },
       );
       return BookingModel.fromJson(response.data as Map<String, dynamic>);

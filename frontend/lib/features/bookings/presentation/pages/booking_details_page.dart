@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/utils/helpers/map_helper.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_status_badge.dart';
 import '../../../messages/domain/usecases/create_conversation_usecase.dart';
@@ -76,7 +79,11 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
     final cubit = context.read<BookingTrackingCubit>();
     if (_lastTrackingStatus == BookingTrackingStatus.active) return;
     _lastTrackingStatus = BookingTrackingStatus.active;
-    cubit.start(bookingId: booking.id, providerId: booking.providerId);
+    cubit.start(
+      bookingId: booking.id,
+      providerId: booking.providerId,
+      destinationAddress: booking.address,
+    );
   }
 
   void _maybeStopTracking(BookingEntity? booking) {
@@ -313,6 +320,8 @@ class _LiveTrackingCard extends StatefulWidget {
 class _LiveTrackingCardState extends State<_LiveTrackingCard> {
   GoogleMapController? _mapController;
   Timer? _staleTimer;
+  bool _initialFitDone = false;
+  bool _userMovedCamera = false;
 
   @override
   void initState() {
@@ -339,11 +348,70 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
     return '${mins ~/ 60}h ago';
   }
 
+  String _formatEta(int seconds) {
+    if (seconds < 60) return '${seconds}s';
+    final mins = (seconds / 60).round();
+    if (mins < 60) return '$mins min';
+    final hours = mins ~/ 60;
+    final remMins = mins % 60;
+    return remMins == 0 ? '${hours}h' : '${hours}h ${remMins}m';
+  }
+
+  String _formatDistance(int meters) {
+    if (meters < 1000) return '$meters m';
+    final km = meters / 1000;
+    return '${km.toStringAsFixed(km >= 10 ? 0 : 1)} km';
+  }
+
+  Future<void> _fitBounds(BookingTrackingState state) async {
+    final controller = _mapController;
+    if (controller == null) return;
+    final points = <LatLng>[
+      if (state.providerLocation != null) state.providerLocation!,
+      if (state.destination != null) state.destination!,
+      ...state.routePoints,
+    ];
+    if (points.isEmpty) return;
+    if (points.length == 1) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(points.first, 15),
+      );
+      return;
+    }
+    final bounds = MapHelper.boundsFor(points);
+    if (bounds == null) return;
+    await controller.animateCamera(
+      CameraUpdate.newLatLngBounds(bounds, 60),
+    );
+  }
+
+  void _onUserGesture() {
+    if (_userMovedCamera) return;
+    setState(() => _userMovedCamera = true);
+  }
+
+  Future<void> _recenter(BookingTrackingState state) async {
+    await _fitBounds(state);
+    if (!mounted) return;
+    setState(() => _userMovedCamera = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<BookingTrackingCubit, BookingTrackingState>(
+      listenWhen: (prev, curr) =>
+          prev.providerLocation != curr.providerLocation ||
+          prev.routePoints != curr.routePoints ||
+          prev.destination != curr.destination,
       listener: (context, state) async {
-        if (state.providerLocation != null && _mapController != null) {
+        if (_mapController == null) return;
+        if (!_initialFitDone &&
+            (state.destination != null || state.routePoints.isNotEmpty)) {
+          _initialFitDone = true;
+          await _fitBounds(state);
+        } else if (!_userMovedCamera &&
+            state.providerLocation != null &&
+            state.destination == null) {
           await _mapController!.animateCamera(
             CameraUpdate.newLatLng(state.providerLocation!),
           );
@@ -384,8 +452,45 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
                   ],
                 ),
               ),
+              if (state.etaSeconds != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm,
+                  ),
+                  child: _EtaBadge(
+                    eta: _formatEta(state.etaSeconds!),
+                    distance: state.distanceMeters != null
+                        ? _formatDistance(state.distanceMeters!)
+                        : null,
+                  ),
+                )
+              else if (widget.booking.address == null ||
+                  widget.booking.address!.trim().isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'No address on this booking — route unavailable.',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               SizedBox(
-                height: 220,
+                height: 240,
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(AppRadius.lg),
@@ -412,24 +517,84 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
                             ],
                           ),
                         )
-                      : GoogleMap(
-                          initialCameraPosition: CameraPosition(
-                            target: loc,
-                            zoom: 15,
-                          ),
-                          markers: {
-                            Marker(
-                              markerId: const MarkerId('provider'),
-                              position: loc,
-                              infoWindow: InfoWindow(
-                                title: widget.booking.providerName,
+                      : Stack(
+                          children: [
+                            Listener(
+                              onPointerDown: (_) => _onUserGesture(),
+                              child: GoogleMap(
+                                initialCameraPosition: CameraPosition(
+                                  target: loc,
+                                  zoom: 15,
+                                ),
+                                markers: {
+                                  Marker(
+                                    markerId: const MarkerId('provider'),
+                                    position: loc,
+                                    icon: BitmapDescriptor.defaultMarkerWithHue(
+                                      BitmapDescriptor.hueOrange,
+                                    ),
+                                    infoWindow: InfoWindow(
+                                      title: widget.booking.providerName,
+                                    ),
+                                  ),
+                                  if (state.destination != null)
+                                    Marker(
+                                      markerId: const MarkerId('destination'),
+                                      position: state.destination!,
+                                      icon: BitmapDescriptor.defaultMarkerWithHue(
+                                        BitmapDescriptor.hueAzure,
+                                      ),
+                                      infoWindow: InfoWindow(
+                                        title: 'Destination',
+                                        snippet: widget.booking.address,
+                                      ),
+                                    ),
+                                },
+                                polylines: state.routePoints.isEmpty
+                                    ? const {}
+                                    : {
+                                        Polyline(
+                                          polylineId: const PolylineId('route'),
+                                          points: state.routePoints,
+                                          color: AppColors.amber,
+                                          width: 5,
+                                          startCap: Cap.roundCap,
+                                          endCap: Cap.roundCap,
+                                          jointType: JointType.round,
+                                        ),
+                                      },
+                                myLocationEnabled: true,
+                                myLocationButtonEnabled: false,
+                                zoomControlsEnabled: true,
+                                zoomGesturesEnabled: true,
+                                scrollGesturesEnabled: true,
+                                tiltGesturesEnabled: true,
+                                rotateGesturesEnabled: true,
+                                compassEnabled: true,
+                                gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+                                  Factory<OneSequenceGestureRecognizer>(
+                                    () => EagerGestureRecognizer(),
+                                  ),
+                                },
+                                onMapCreated: (c) {
+                                  _mapController = c;
+                                  if (state.destination != null ||
+                                      state.routePoints.isNotEmpty) {
+                                    _initialFitDone = true;
+                                    _fitBounds(state);
+                                  }
+                                },
                               ),
                             ),
-                          },
-                          myLocationEnabled: true,
-                          myLocationButtonEnabled: false,
-                          zoomControlsEnabled: false,
-                          onMapCreated: (c) => _mapController = c,
+                            if (_userMovedCamera)
+                              Positioned(
+                                top: AppSpacing.sm,
+                                right: AppSpacing.sm,
+                                child: _RecenterButton(
+                                  onPressed: () => _recenter(state),
+                                ),
+                              ),
+                          ],
                         ),
                 ),
               ),
@@ -437,6 +602,84 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
           ),
         );
       },
+    );
+  }
+}
+
+class _EtaBadge extends StatelessWidget {
+  final String eta;
+  final String? distance;
+  const _EtaBadge({required this.eta, this.distance});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.amber.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_outlined, size: 16, color: AppColors.amber),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            'Arriving in $eta',
+            style: AppTextStyles.labelMedium.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (distance != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Container(
+              width: 4,
+              height: 4,
+              decoration: const BoxDecoration(
+                color: AppColors.textSecondary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              distance!,
+              style: AppTextStyles.labelMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RecenterButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _RecenterButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.white,
+      elevation: 3,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: const Padding(
+          padding: EdgeInsets.all(AppSpacing.sm),
+          child: Icon(
+            Icons.my_location_rounded,
+            size: 20,
+            color: AppColors.navy,
+          ),
+        ),
+      ),
     );
   }
 }
