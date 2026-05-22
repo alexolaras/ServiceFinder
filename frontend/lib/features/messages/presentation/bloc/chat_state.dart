@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 
@@ -50,10 +51,10 @@ class ChatLoaded extends ChatState {
 }
 
 class ChatError extends ChatState {
-  final String message;
+  final Failure failure;
 
-  const ChatError({required this.message});
+  const ChatError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }

@@ -61,7 +61,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     );
     result.fold(
       (failure) => emit(BookingError(
-        message: failure.message,
+        failure: failure,
         validationErrors:
             failure is ServerFailure ? failure.validationErrors : null,
       )),
@@ -76,7 +76,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     emit(const BookingLoading());
     final result = await _getUserBookingsUseCase(const NoParams());
     result.fold(
-      (failure) => emit(BookingError(message: failure.message)),
+      (failure) => emit(BookingError(failure: failure)),
       (bookings) => emit(BookingsLoaded(bookings: bookings)),
     );
   }
@@ -88,7 +88,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     emit(const BookingLoading());
     final result = await _cancelBookingUseCase(event.bookingId);
     result.fold(
-      (failure) => emit(BookingError(message: failure.message)),
+      (failure) => emit(BookingError(failure: failure)),
       (_) => emit(const BookingCancelled()),
     );
   }
@@ -101,7 +101,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       GetBookedSlotsParams(providerId: event.providerId, date: event.date),
     );
     result.fold(
-      (failure) => emit(BookingError(message: failure.message)),
+      (failure) => emit(BookingError(failure: failure)),
       (slots) => emit(BookedSlotsLoaded(bookedSlots: slots)),
     );
   }

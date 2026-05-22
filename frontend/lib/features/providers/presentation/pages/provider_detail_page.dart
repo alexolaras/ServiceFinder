@@ -9,6 +9,7 @@ import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/localization/date_formatter.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
@@ -16,6 +17,8 @@ import '../../../../core/widgets/sf_rating_row.dart';
 import '../../../../core/widgets/sf_section_header.dart';
 import '../../../../core/widgets/sf_stat_column.dart';
 import '../../../../core/widgets/sf_sticky_bottom_bar.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/provider_entity.dart';
 import '../../domain/entities/review_entity.dart';
 import '../../../messages/presentation/bloc/conversations_bloc.dart';
@@ -62,6 +65,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: BlocBuilder<ProviderDetailCubit, ProviderDetailState>(
@@ -81,15 +85,15 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                     const Icon(Icons.error_outline,
                         size: 48, color: AppColors.coral),
                     const SizedBox(height: AppSpacing.lg),
-                    Text('Something went wrong',
+                    Text(l10n.provider_list_error_title,
                         style: AppTextStyles.headlineSmall),
                     const SizedBox(height: AppSpacing.sm),
-                    Text(state.message,
+                    Text(state.failure.localizedMessage(l10n),
                         style: AppTextStyles.bodyMedium,
                         textAlign: TextAlign.center),
                     const SizedBox(height: AppSpacing.xxl),
                     SfGradientButton(
-                      text: 'Retry',
+                      text: l10n.common_retry,
                       fullWidth: false,
                       onPressed: () => _loadProvider(),
                     ),
@@ -118,6 +122,7 @@ class _DetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         Expanded(
@@ -150,7 +155,7 @@ class _DetailContent extends StatelessWidget {
 
                       // ── About ──
                       if ((provider.bio ?? provider.description) != null) ...[
-                        const SfSectionHeader(title: 'About'),
+                        SfSectionHeader(title: l10n.provider_detail_about),
                         const SizedBox(height: AppSpacing.md),
                         Text(
                           provider.bio ?? provider.description!,
@@ -162,7 +167,7 @@ class _DetailContent extends StatelessWidget {
 
                       // ── Services ──
                       if (provider.services.isNotEmpty) ...[
-                        const SfSectionHeader(title: 'Services'),
+                        SfSectionHeader(title: l10n.provider_detail_services),
                         const SizedBox(height: AppSpacing.md),
                         _ServicesList(services: provider.services),
                         const SizedBox(height: AppSpacing.xxxl),
@@ -170,7 +175,7 @@ class _DetailContent extends StatelessWidget {
 
                       // ── Availability ──
                       if (provider.availability.isNotEmpty) ...[
-                        const SfSectionHeader(title: 'Availability'),
+                        SfSectionHeader(title: l10n.provider_detail_availability),
                         const SizedBox(height: AppSpacing.md),
                         _AvailabilitySection(
                             availability: provider.availability),
@@ -179,9 +184,9 @@ class _DetailContent extends StatelessWidget {
 
                       // ── Reviews ──
                       SfSectionHeader(
-                        title: 'Reviews',
+                        title: l10n.provider_detail_reviews,
                         actionText: provider.reviews.length > 3
-                            ? 'See All'
+                            ? l10n.common_see_all
                             : null,
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -193,7 +198,7 @@ class _DetailContent extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.md),
                           child: Text(
-                            'No reviews yet. Be the first to review!',
+                            l10n.provider_detail_no_reviews,
                             style: AppTextStyles.bodyMedium,
                           ),
                         ),
@@ -324,6 +329,7 @@ class _NameRow extends StatelessWidget {
 class _BusyBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
@@ -341,7 +347,7 @@ class _BusyBanner extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Currently on a job. You can still book for a later time.',
+              l10n.provider_detail_busy_banner,
               style: AppTextStyles.bodySmall
                   .copyWith(color: AppColors.textPrimary),
             ),
@@ -362,6 +368,7 @@ class _TrustBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SfCard(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -370,7 +377,7 @@ class _TrustBar extends StatelessWidget {
             icon: Icons.star_rounded,
             iconColor: AppColors.amber,
             value: provider.rating.toStringAsFixed(1),
-            label: '${provider.reviewCount} reviews',
+            label: l10n.provider_detail_trust_reviews(provider.reviewCount),
           ),
           Container(
             width: 1,
@@ -381,9 +388,9 @@ class _TrustBar extends StatelessWidget {
             icon: Icons.location_on,
             iconColor: AppColors.coral,
             value: provider.distanceKm != null
-                ? '${provider.distanceKm!.toStringAsFixed(1)} km'
+                ? l10n.provider_detail_trust_distance_value(provider.distanceKm!.toStringAsFixed(1))
                 : '—',
-            label: 'Distance',
+            label: l10n.provider_detail_trust_distance,
           ),
           Container(
             width: 1,
@@ -394,7 +401,7 @@ class _TrustBar extends StatelessWidget {
             icon: Icons.attach_money,
             iconColor: AppColors.emerald,
             value: provider.priceRangeDisplay,
-            label: 'Price range',
+            label: l10n.provider_detail_trust_price_range,
           ),
         ],
       ),
@@ -518,13 +525,14 @@ class _AvailabilityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
           width: 90,
           child: Text(
-            day,
+            LocalizedDateFormatter.weekdayFromEnglishKey(l10n, day),
             style: isToday
                 ? AppTextStyles.titleSmall.copyWith(color: AppColors.amber)
                 : AppTextStyles.titleSmall,
@@ -549,17 +557,9 @@ class _ReviewCard extends StatelessWidget {
   final ReviewEntity review;
   const _ReviewCard({required this.review});
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  String _formatDate(DateTime date) {
-    return '${_months[date.month - 1]} ${date.day}, ${date.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: SfCard(
@@ -576,7 +576,7 @@ class _ReviewCard extends StatelessWidget {
                     children: [
                       Text(review.userName, style: AppTextStyles.titleSmall),
                       Text(
-                        _formatDate(review.date),
+                        LocalizedDateFormatter.shortDate(l10n, review.date),
                         style: AppTextStyles.labelSmall,
                       ),
                     ],
@@ -629,10 +629,11 @@ class _WriteReviewButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return OutlinedButton.icon(
       onPressed: () => _openReviewSheet(context),
       icon: const Icon(Icons.rate_review_outlined, size: 18),
-      label: const Text('Write a Review'),
+      label: Text(l10n.provider_detail_write_review),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.amber,
         side: const BorderSide(color: AppColors.amber),
@@ -671,6 +672,7 @@ class _BottomBarContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocListener<ConversationsBloc, ConversationsState>(
       listener: (context, state) {
         if (state is ConversationCreated) {
@@ -678,7 +680,7 @@ class _BottomBarContent extends StatelessWidget {
               extra: state.conversation);
         } else if (state is ConversationsError) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message)),
+            SnackBar(content: Text(state.failure.localizedMessage(l10n))),
           );
         }
       },
@@ -690,7 +692,7 @@ class _BottomBarContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Starting from', style: AppTextStyles.labelSmall),
+                  Text(l10n.provider_detail_starting_from, style: AppTextStyles.labelSmall),
                   const SizedBox(height: 2),
                   Text(
                     provider.priceMin != null
@@ -744,7 +746,7 @@ class _BottomBarContent extends StatelessWidget {
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: SfGradientButton(
-                text: 'Book',
+                text: l10n.provider_detail_book,
                 icon: Icons.calendar_today_rounded,
                 onPressed: () => context.goNamed(
                   RouteNames.bookingForm,

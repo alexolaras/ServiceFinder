@@ -17,6 +17,8 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/helpers/map_helper.dart';
 import '../../../../core/widgets/sf_chip.dart';
 import '../../../../core/widgets/sf_search_bar.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../bookings/presentation/bloc/active_booking_tracking_cubit.dart';
 import '../../../bookings/presentation/bloc/active_booking_tracking_state.dart';
 import '../../../providers/domain/entities/provider_entity.dart';
@@ -502,14 +504,15 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     final permission = await Geolocator.checkPermission();
     if (!mounted) return;
     if (permission == LocationPermission.deniedForever) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Location access is permanently denied.'),
+        SnackBar(
+          content: Text(l10n.map_location_denied),
           action: SnackBarAction(
-            label: 'Open Settings',
+            label: l10n.map_open_settings,
             onPressed: Geolocator.openAppSettings,
           ),
-          duration: Duration(seconds: 15),
+          duration: const Duration(seconds: 15),
         ),
       );
     }
@@ -523,9 +526,10 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     );
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Could not open Maps.')));
+      ).showSnackBar(SnackBar(content: Text(l10n.map_could_not_open)));
     }
   }
 
@@ -557,6 +561,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: MultiBlocListener(
@@ -587,12 +592,12 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(state.message, style: AppTextStyles.bodyMedium),
+                    Text(state.failure.localizedMessage(l10n), style: AppTextStyles.bodyMedium),
                     const SizedBox(height: 12),
                     ElevatedButton(
                       onPressed: () =>
                           context.read<MapBloc>().add(const MapLoadRequested()),
-                      child: const Text('Retry'),
+                      child: Text(l10n.map_retry),
                     ),
                   ],
                 ),
@@ -756,7 +761,7 @@ class _SearchAndFilters extends StatelessWidget {
             ),
             child: SfSearchBar(
               controller: searchController,
-              hint: 'Search providers...',
+              hint: AppLocalizations.of(context).map_search_hint,
               onSubmitted: onSubmitted,
               onClear: onClear,
             ),
@@ -921,7 +926,7 @@ class _SearchHereBanner extends StatelessWidget {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Text(
-                          'Search this area',
+                          AppLocalizations.of(context).map_search_this_area,
                           style: AppTextStyles.labelMedium.copyWith(
                             color: AppColors.white,
                           ),
@@ -963,7 +968,7 @@ class _CategoryChipRow extends StatelessWidget {
             itemBuilder: (context, index) {
               if (index == 0) {
                 return SfChip(
-                  label: 'All',
+                  label: AppLocalizations.of(context).map_chip_all,
                   isActive: selectedId == null,
                   onTap: () => onTap(null),
                 );
@@ -1084,7 +1089,7 @@ class _ProviderSheet extends StatelessWidget {
                   child: Row(
                     children: [
                       Text(
-                        '${providers.length} providers',
+                        AppLocalizations.of(context).map_providers_count(providers.length),
                         style: AppTextStyles.titleSmall,
                       ),
                       const Spacer(),
@@ -1162,7 +1167,7 @@ class _EmptyResults extends StatelessWidget {
         const SizedBox(height: AppSpacing.xxxl),
         Center(
           child: Text(
-            'No providers match your filters.',
+            AppLocalizations.of(context).map_no_results,
             style: AppTextStyles.bodyMedium,
           ),
         ),

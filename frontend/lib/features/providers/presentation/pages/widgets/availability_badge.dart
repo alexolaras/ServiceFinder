@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/config/theme/app_colors.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 
 /// Small badge indicating a provider's availability status.
 class AvailabilityBadge extends StatelessWidget {
@@ -9,6 +10,7 @@ class AvailabilityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -18,7 +20,7 @@ class AvailabilityBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        isAvailable ? 'Available' : 'Busy',
+        isAvailable ? l10n.provider_availability_available : l10n.provider_availability_busy,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,

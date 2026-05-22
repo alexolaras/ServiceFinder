@@ -8,6 +8,8 @@ import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/widgets/sf_empty_state.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../bloc/provider_booking_bloc.dart';
 import '../bloc/provider_booking_event.dart';
@@ -25,7 +27,6 @@ class ProviderBookingListPage extends StatefulWidget {
 class _ProviderBookingListPageState extends State<ProviderBookingListPage>
     with WidgetsBindingObserver {
   int _activeTab = 0;
-  final _tabs = ['Upcoming', 'Active', 'History'];
 
   @override
   void initState() {
@@ -76,6 +77,12 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tabs = [
+      l10n.booking_provider_tab_upcoming,
+      l10n.booking_provider_tab_active,
+      l10n.booking_provider_tab_history,
+    ];
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: RefreshIndicator(
@@ -112,7 +119,7 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage>
                         constraints: const BoxConstraints(),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      Text('Manage Bookings',
+                      Text(l10n.booking_manage_title,
                           style: AppTextStyles.headlineLarge),
                     ],
                   ),
@@ -126,7 +133,7 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage>
                       borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
                     child: Row(
-                      children: List.generate(_tabs.length, (i) {
+                      children: List.generate(tabs.length, (i) {
                         final isActive = _activeTab == i;
                         return Expanded(
                           child: GestureDetector(
@@ -145,7 +152,7 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage>
                                     isActive ? AppShadows.subtle : null,
                               ),
                               child: Text(
-                                _tabs[i],
+                                tabs[i],
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 13,
@@ -175,7 +182,7 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage>
               if (state is ProviderBookingError) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(state.message),
+                    content: Text(state.failure.localizedMessage(l10n)),
                     backgroundColor: AppColors.coral,
                   ),
                 );
@@ -242,9 +249,9 @@ class _ProviderBookingListPageState extends State<ProviderBookingListPage>
                 return SliverToBoxAdapter(
                   child: SfEmptyState(
                     icon: Icons.error_outline,
-                    title: 'Could not load bookings',
-                    description: state.message,
-                    actionText: 'Retry',
+                    title: l10n.booking_load_error,
+                    description: state.failure.localizedMessage(l10n),
+                    actionText: l10n.common_retry,
                     onAction: () => context
                         .read<ProviderBookingBloc>()
                         .add(const ProviderBookingsFetchRequested()),
@@ -282,15 +289,19 @@ class _ProviderBookingsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final (title, description) = switch (activeTab) {
       0 => (
-          'No upcoming bookings',
-          'New requests will appear here for you to confirm.'
+          l10n.booking_provider_empty_upcoming,
+          l10n.booking_provider_empty_upcoming_desc,
         ),
-      1 => ('No active jobs', 'Start a confirmed booking to see it here.'),
+      1 => (
+          l10n.booking_provider_empty_active,
+          l10n.booking_provider_empty_active_desc,
+        ),
       _ => (
-          'No booking history',
-          "You haven't completed or cancelled any bookings yet."
+          l10n.booking_provider_empty_history,
+          l10n.booking_provider_empty_history_desc,
         ),
     };
 

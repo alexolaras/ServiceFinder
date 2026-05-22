@@ -53,7 +53,7 @@ class ProviderBookingBloc
     emit(const ProviderBookingLoading());
     final result = await _getProviderBookingsUseCase(const NoParams());
     result.fold(
-      (failure) => emit(ProviderBookingError(message: failure.message)),
+      (failure) => emit(ProviderBookingError(failure: failure)),
       (bookings) => emit(ProviderBookingsLoaded(bookings: bookings)),
     );
   }
@@ -67,7 +67,7 @@ class ProviderBookingBloc
     final result = await action(bookingId);
     await result.fold(
       (failure) async =>
-          emit(ProviderBookingError(message: failure.message)),
+          emit(ProviderBookingError(failure: failure)),
       (_) async => add(const ProviderBookingsFetchRequested()),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/conversation_entity.dart';
 
 sealed class ConversationsState extends Equatable {
@@ -35,10 +36,10 @@ class ConversationCreated extends ConversationsState {
 }
 
 class ConversationsError extends ConversationsState {
-  final String message;
+  final Failure failure;
 
-  const ConversationsError({required this.message});
+  const ConversationsError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }

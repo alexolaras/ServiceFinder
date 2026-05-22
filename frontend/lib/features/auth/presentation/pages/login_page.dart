@@ -8,6 +8,8 @@ import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_outlined_button.dart';
 import '../../../../core/widgets/sf_text_field.dart';
@@ -68,6 +70,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: BlocListener<AuthBloc, AuthState>(
@@ -78,9 +81,10 @@ class _LoginPageState extends State<LoginPage> {
             final validationMessages = state.validationErrors?.entries
                 .expand((e) => e.value)
                 .join('\n');
+            final baseMessage = state.failure.localizedMessage(l10n);
             final displayMessage = validationMessages != null
-                ? '${state.message}\n$validationMessages'
-                : state.message;
+                ? '$baseMessage\n$validationMessages'
+                : baseMessage;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(displayMessage),
@@ -140,7 +144,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               Text(
-                                'ServiceFinder',
+                                l10n.app_name,
                                 style: AppTextStyles.headlineLarge,
                               ),
                             ],
@@ -151,7 +155,7 @@ class _LoginPageState extends State<LoginPage> {
                           AnimatedSwitcher(
                             duration: const Duration(milliseconds: 250),
                             child: Text(
-                              _isSignUp ? 'Create Account' : 'Welcome Back',
+                              _isSignUp ? l10n.auth_create_account : l10n.auth_welcome_back,
                               key: ValueKey(_isSignUp),
                               style: AppTextStyles.headlineMedium,
                             ),
@@ -166,21 +170,21 @@ class _LoginPageState extends State<LoginPage> {
                               children: [
                                 SfTextField(
                                   controller: _emailController,
-                                  hint: 'Email',
+                                  hint: l10n.auth_email_hint,
                                   prefixIcon: const Icon(Icons.mail_outline,
                                       color: AppColors.textSecondary),
                                   keyboardType: TextInputType.emailAddress,
-                                  validator: Validators.email,
+                                  validator: Validators.email(l10n),
                                   textInputAction: TextInputAction.next,
                                 ),
                                 const SizedBox(height: AppSpacing.md),
                                 SfTextField(
                                   controller: _passwordController,
-                                  hint: 'Password',
+                                  hint: l10n.auth_password_hint,
                                   prefixIcon: const Icon(Icons.lock_outline,
                                       color: AppColors.textSecondary),
                                   obscureText: true,
-                                  validator: Validators.password,
+                                  validator: Validators.password(l10n),
                                   textInputAction: _isSignUp
                                       ? TextInputAction.next
                                       : TextInputAction.done,
@@ -189,16 +193,16 @@ class _LoginPageState extends State<LoginPage> {
                                   const SizedBox(height: AppSpacing.md),
                                   SfTextField(
                                     controller: _confirmPasswordController,
-                                    hint: 'Confirm Password',
+                                    hint: l10n.auth_confirm_password_hint,
                                     prefixIcon: const Icon(Icons.lock_outline,
                                         color: AppColors.textSecondary),
                                     obscureText: true,
                                     validator: (value) {
                                       if (value == null || value.isEmpty) {
-                                        return 'Please confirm your password';
+                                        return l10n.auth_confirm_password_required;
                                       }
                                       if (value != _passwordController.text) {
-                                        return 'Passwords do not match';
+                                        return l10n.auth_passwords_do_not_match;
                                       }
                                       return null;
                                     },
@@ -220,7 +224,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 ),
                                 child: Text(
-                                  'Forgot password?',
+                                  l10n.auth_forgot_password,
                                   style: AppTextStyles.bodySmall,
                                 ),
                               ),
@@ -231,7 +235,7 @@ class _LoginPageState extends State<LoginPage> {
                           BlocBuilder<AuthBloc, AuthState>(
                             builder: (context, state) {
                               return SfGradientButton(
-                                text: _isSignUp ? 'Create Account' : 'Sign In',
+                                text: _isSignUp ? l10n.auth_create_account : l10n.auth_sign_in,
                                 isLoading: state is AuthLoading,
                                 onPressed: _onSubmit,
                               );
@@ -249,7 +253,7 @@ class _LoginPageState extends State<LoginPage> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: AppSpacing.md),
                                 child: Text(
-                                  'Or continue with',
+                                  l10n.auth_or_continue_with,
                                   style: AppTextStyles.bodySmall,
                                 ),
                               ),
@@ -265,7 +269,7 @@ class _LoginPageState extends State<LoginPage> {
                             children: [
                               Expanded(
                                 child: SfOutlinedButton(
-                                  text: 'Google',
+                                  text: l10n.auth_social_google,
                                   iconWidget: const Icon(Icons.g_mobiledata,
                                       size: 22,
                                       color: AppColors.textPrimary),
@@ -276,7 +280,7 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(width: AppSpacing.md),
                               Expanded(
                                 child: SfOutlinedButton(
-                                  text: 'Apple',
+                                  text: l10n.auth_social_apple,
                                   icon: Icons.apple,
                                   color: AppColors.textPrimary,
                                   onPressed: () {},
@@ -298,11 +302,11 @@ class _LoginPageState extends State<LoginPage> {
                                 children: [
                                   TextSpan(
                                     text: _isSignUp
-                                        ? 'Already have an account? '
-                                        : "Don't have an account? ",
+                                        ? l10n.auth_already_have_account
+                                        : l10n.auth_no_account,
                                   ),
                                   TextSpan(
-                                    text: _isSignUp ? 'Sign in' : 'Sign up',
+                                    text: _isSignUp ? l10n.auth_sign_in_toggle : l10n.auth_sign_up,
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,

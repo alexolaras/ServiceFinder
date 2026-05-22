@@ -8,6 +8,8 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_text_field.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
@@ -47,12 +49,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocListener<ProfileBloc, ProfileState>(
       listener: (context, state) {
         if (state is ProfileUpdateSuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Profile updated'),
+              content: Text(l10n.profile_updated),
               backgroundColor: AppColors.emerald,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -64,7 +67,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         } else if (state is ProfileError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.message),
+              content: Text(state.failure.localizedMessage(l10n)),
               backgroundColor: AppColors.coral,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -98,7 +101,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Text('Edit Profile', style: AppTextStyles.headlineSmall),
+                  Text(l10n.edit_profile_title, style: AppTextStyles.headlineSmall),
                 ],
               ),
             ),
@@ -139,24 +142,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
                       SfTextField(
                         controller: _nameController,
-                        hint: 'Full Name',
+                        hint: l10n.edit_profile_full_name_hint,
                         prefixIcon: const Icon(Icons.person_outline,
                             color: AppColors.textSecondary),
-                        validator: (v) => Validators.required(v, 'Name'),
+                        validator: Validators.required(l10n, fieldName: l10n.edit_profile_name_field),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       SfTextField(
                         controller: _phoneController,
-                        hint: 'Phone Number',
+                        hint: l10n.edit_profile_phone_hint,
                         prefixIcon: const Icon(Icons.phone_outlined,
                             color: AppColors.textSecondary),
                         keyboardType: TextInputType.phone,
-                        validator: Validators.phone,
+                        validator: Validators.phone(l10n),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       SfTextField(
                         controller: _addressController,
-                        hint: 'Address',
+                        hint: l10n.edit_profile_address_hint,
                         prefixIcon: const Icon(Icons.location_on_outlined,
                             color: AppColors.textSecondary),
                       ),
@@ -174,7 +177,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 bottom: MediaQuery.of(context).padding.bottom + AppSpacing.lg,
               ),
               child: SfGradientButton(
-                text: 'Save Changes',
+                text: l10n.common_save_changes,
                 onPressed: _save,
               ),
             ),

@@ -1,5 +1,6 @@
 using Hangfire;
 using Hangfire.PostgreSql;
+using Microsoft.AspNetCore.Localization;
 using Serilog;
 using ServiceFinder.API.Hubs;
 using ServiceFinder.API.Middleware;
@@ -8,6 +9,7 @@ using ServiceFinder.Application;
 using ServiceFinder.Application.Common.Interfaces;
 using ServiceFinder.Infrastructure;
 using ServiceFinder.Infrastructure.Persistence;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +35,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
+
+builder.Services.AddLocalization();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ProviderBroadcastRateLimiter>();
@@ -90,6 +94,13 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+var localizationOptions = new RequestLocalizationOptions()
+    .SetDefaultCulture("en")
+    .AddSupportedCultures("en", "ro")
+    .AddSupportedUICultures("en", "ro");
+
+app.UseRequestLocalization(localizationOptions);
 
 // Middleware pipeline
 if (app.Environment.IsDevelopment())

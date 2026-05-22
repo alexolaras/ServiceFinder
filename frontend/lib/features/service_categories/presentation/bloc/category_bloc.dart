@@ -20,7 +20,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     emit(const CategoryLoading());
     final result = await _getCategoriesUseCase(const NoParams());
     result.fold(
-      (failure) => emit(CategoryError(message: failure.message)),
+      (failure) => emit(CategoryError(failure: failure)),
       (categories) => emit(CategoryLoaded(categories: categories)),
     );
   }

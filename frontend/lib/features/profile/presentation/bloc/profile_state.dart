@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/profile_entity.dart';
 
 sealed class ProfileState extends Equatable {
@@ -35,10 +36,10 @@ class ProfileUpdateSuccess extends ProfileState {
 }
 
 class ProfileError extends ProfileState {
-  final String message;
+  final Failure failure;
 
-  const ProfileError({required this.message});
+  const ProfileError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }

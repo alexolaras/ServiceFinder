@@ -73,7 +73,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
 
     result.fold(
-      (failure) => emit(ChatError(message: failure.message)),
+      (failure) => emit(ChatError(failure: failure)),
       (messages) => emit(ChatLoaded(
         messages: messages,
         hasReachedEnd: messages.length < _pageSize,

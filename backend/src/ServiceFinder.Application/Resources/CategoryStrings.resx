@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="category_plumbing" xml:space="preserve">
+    <value>Plumbing</value>
+  </data>
+  <data name="category_electrical" xml:space="preserve">
+    <value>Electrical</value>
+  </data>
+  <data name="category_cleaning" xml:space="preserve">
+    <value>Cleaning</value>
+  </data>
+  <data name="category_gardening" xml:space="preserve">
+    <value>Gardening</value>
+  </data>
+  <data name="category_painting" xml:space="preserve">
+    <value>Painting</value>
+  </data>
+  <data name="category_carpentry" xml:space="preserve">
+    <value>Carpentry</value>
+  </data>
+  <data name="category_moving" xml:space="preserve">
+    <value>Moving</value>
+  </data>
+  <data name="category_hvac" xml:space="preserve">
+    <value>HVAC</value>
+  </data>
+</root>

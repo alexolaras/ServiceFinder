@@ -8,6 +8,8 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_text_field.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -41,7 +43,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
   // Step 3: Location
   double? _latitude;
   double? _longitude;
-  String _locationLabel = 'Detecting...';
+  String? _locationCoords;
   bool _locationLoading = true;
 
   // Step 4: Description & bio
@@ -76,7 +78,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
     result.fold(
       (failure) {
         setState(() {
-          _locationLabel = 'Could not detect location';
+          _locationCoords = null;
           _locationLoading = false;
         });
       },
@@ -84,7 +86,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
         setState(() {
           _latitude = location.latitude;
           _longitude = location.longitude;
-          _locationLabel =
+          _locationCoords =
               '${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}';
           _locationLoading = false;
         });
@@ -167,6 +169,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocListener<ProviderRegistrationCubit, ProviderRegistrationState>(
       listener: (context, state) {
         if (state is ProviderRegistrationSuccess) {
@@ -174,7 +177,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
           context.read<AuthBloc>().add(const AuthCheckCachedUser());
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('You are now a service provider!'),
+              content: Text(l10n.register_provider_success),
               backgroundColor: AppColors.emerald,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -186,7 +189,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
         } else if (state is ProviderRegistrationError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.message),
+              content: Text(state.failure.localizedMessage(l10n)),
               backgroundColor: AppColors.coral,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -223,11 +226,11 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
-                      child: Text('Become a Provider',
+                      child: Text(l10n.register_provider_title,
                           style: AppTextStyles.headlineSmall),
                     ),
                     Text(
-                      '${_currentStep + 1}/$_totalSteps',
+                      l10n.register_provider_step_counter(_currentStep + 1, _totalSteps),
                       style: AppTextStyles.bodyMedium,
                     ),
                   ],
@@ -287,7 +290,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
                   builder: (context, state) {
                     final isLastStep = _currentStep == _totalSteps - 1;
                     return SfGradientButton(
-                      text: isLastStep ? 'Submit' : 'Continue',
+                      text: isLastStep ? l10n.register_provider_submit : l10n.common_continue,
                       isLoading: state is ProviderRegistrationLoading,
                       onPressed: isLastStep ? _submit : _nextStep,
                     );
@@ -302,28 +305,29 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
   }
 
   Widget _buildBasicInfoStep() {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Basic Information', style: AppTextStyles.headlineMedium),
+          Text(l10n.register_provider_basic_title, style: AppTextStyles.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Tell us about yourself as a service provider.',
+            l10n.register_provider_basic_subtitle,
             style: AppTextStyles.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.xxxl),
           SfTextField(
             controller: _nameController,
-            hint: 'Provider Name',
+            hint: l10n.register_provider_name_hint,
             prefixIcon: const Icon(Icons.person_outline,
                 color: AppColors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.lg),
           SfTextField(
             controller: _phoneController,
-            hint: 'Phone Number',
+            hint: l10n.register_provider_phone_hint,
             prefixIcon: const Icon(Icons.phone_outlined,
                 color: AppColors.textSecondary),
             keyboardType: TextInputType.phone,
@@ -331,7 +335,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
           const SizedBox(height: AppSpacing.lg),
           SfTextField(
             controller: _specialtyController,
-            hint: 'Specialty (e.g., Plumbing, Cleaning)',
+            hint: l10n.register_provider_specialty_hint,
             prefixIcon: const Icon(Icons.work_outline,
                 color: AppColors.textSecondary),
           ),
@@ -341,6 +345,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
   }
 
   Widget _buildCategoryStep() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -349,10 +354,10 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Choose Category', style: AppTextStyles.headlineMedium),
+              Text(l10n.register_provider_category_title, style: AppTextStyles.headlineMedium),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Select the category that best describes your service.',
+                l10n.register_provider_category_subtitle,
                 style: AppTextStyles.bodyMedium,
               ),
             ],
@@ -431,13 +436,13 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(state.message, style: AppTextStyles.bodyMedium),
+                      Text(state.failure.localizedMessage(l10n), style: AppTextStyles.bodyMedium),
                       const SizedBox(height: AppSpacing.lg),
                       TextButton(
                         onPressed: () => context
                             .read<CategoryBloc>()
                             .add(const CategoriesFetchRequested()),
-                        child: const Text('Retry'),
+                        child: Text(l10n.common_retry),
                       ),
                     ],
                   ),
@@ -452,15 +457,16 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
   }
 
   Widget _buildLocationStep() {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Your Location', style: AppTextStyles.headlineMedium),
+          Text(l10n.register_provider_location_title, style: AppTextStyles.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'We use your location to show your services to nearby customers.',
+            l10n.register_provider_location_subtitle,
             style: AppTextStyles.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.xxxl),
@@ -500,13 +506,15 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
                 const SizedBox(height: AppSpacing.lg),
                 Text(
                   _latitude != null
-                      ? 'Location Detected'
-                      : 'Location Unavailable',
+                      ? l10n.register_provider_location_detected
+                      : l10n.register_provider_location_unavailable,
                   style: AppTextStyles.titleMedium,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  _locationLabel,
+                  _locationLoading
+                      ? l10n.register_provider_location_detecting
+                      : (_locationCoords ?? l10n.register_provider_location_undetected),
                   style: AppTextStyles.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
@@ -520,7 +528,7 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
                     icon:
                         const Icon(Icons.refresh, color: AppColors.amber),
                     label: Text(
-                      'Retry',
+                      l10n.common_retry,
                       style: AppTextStyles.titleSmall
                           .copyWith(color: AppColors.amber),
                     ),
@@ -535,27 +543,28 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
   }
 
   Widget _buildDescriptionStep() {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('About Your Service', style: AppTextStyles.headlineMedium),
+          Text(l10n.register_provider_description_title, style: AppTextStyles.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Help customers understand what you offer.',
+            l10n.register_provider_description_subtitle,
             style: AppTextStyles.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.xxxl),
           SfTextField(
             controller: _descriptionController,
-            hint: 'Short description of your services',
+            hint: l10n.register_provider_description_hint,
             maxLines: 3,
           ),
           const SizedBox(height: AppSpacing.lg),
           SfTextField(
             controller: _bioController,
-            hint: 'Bio — tell customers about your experience',
+            hint: l10n.register_provider_bio_hint,
             maxLines: 5,
           ),
         ],
@@ -564,42 +573,45 @@ class _BecomeProviderPageState extends State<BecomeProviderPage> {
   }
 
   Widget _buildReviewStep() {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Review & Submit', style: AppTextStyles.headlineMedium),
+          Text(l10n.register_provider_review_title, style: AppTextStyles.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Make sure everything looks good before submitting.',
+            l10n.register_provider_review_subtitle,
             style: AppTextStyles.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.xxxl),
           _buildReviewItem(
-              Icons.person_outline, 'Name', _nameController.text),
+              Icons.person_outline, l10n.register_provider_review_name, _nameController.text),
           if (_phoneController.text.isNotEmpty)
             _buildReviewItem(
-                Icons.phone_outlined, 'Phone', _phoneController.text),
+                Icons.phone_outlined, l10n.register_provider_review_phone, _phoneController.text),
           if (_specialtyController.text.isNotEmpty)
             _buildReviewItem(
-                Icons.work_outline, 'Specialty', _specialtyController.text),
+                Icons.work_outline, l10n.register_provider_review_specialty, _specialtyController.text),
           _buildReviewItem(
             Icons.category_outlined,
-            'Category',
-            _selectedCategoryId != null ? 'Selected' : 'Not selected',
+            l10n.register_provider_review_category,
+            _selectedCategoryId != null ? l10n.register_provider_review_category_selected : l10n.common_not_selected,
           ),
           _buildReviewItem(
             Icons.location_on_outlined,
-            'Location',
-            _latitude != null ? _locationLabel : 'Not set',
+            l10n.register_provider_review_location,
+            _latitude != null && _locationCoords != null
+                ? _locationCoords!
+                : l10n.common_not_set,
           ),
           if (_descriptionController.text.isNotEmpty)
-            _buildReviewItem(Icons.description_outlined, 'Description',
+            _buildReviewItem(Icons.description_outlined, l10n.register_provider_review_description,
                 _descriptionController.text),
           if (_bioController.text.isNotEmpty)
             _buildReviewItem(
-                Icons.info_outline, 'Bio', _bioController.text),
+                Icons.info_outline, l10n.register_provider_review_bio, _bioController.text),
         ],
       ),
     );

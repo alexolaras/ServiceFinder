@@ -99,7 +99,7 @@ void main() {
       )),
       expect: () => [
         const AuthLoading(),
-        const AuthError(message: 'Invalid'),
+        const AuthError(failure: ServerFailure(message: 'Invalid')),
       ],
     );
   });
@@ -135,7 +135,7 @@ void main() {
       ),
       expect: () => [
         const AuthLoading(),
-        const AuthError(message: 'Something went wrong'),
+        const AuthError(failure: ServerFailure(message: 'Something went wrong')),
       ],
     );
   });
@@ -177,7 +177,8 @@ void main() {
       ),
       expect: () => [
         const AuthLoading(),
-        const AuthError(message: 'Invalid or expired reset link.'),
+        const AuthError(
+            failure: ServerFailure(message: 'Invalid or expired reset link.')),
       ],
     );
 
@@ -206,7 +207,13 @@ void main() {
       expect: () => [
         const AuthLoading(),
         const AuthError(
-          message: 'Validation failed',
+          failure: ServerFailure(
+            message: 'Validation failed',
+            statusCode: 422,
+            validationErrors: {
+              'NewPassword': ['Password must be at least 6 characters.'],
+            },
+          ),
           validationErrors: {
             'NewPassword': ['Password must be at least 6 characters.'],
           },

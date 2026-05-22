@@ -12,6 +12,7 @@ public class ServiceCategoryConfiguration : IEntityTypeConfiguration<ServiceCate
 
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Id).HasColumnName("id");
+        builder.Property(c => c.NameKey).HasColumnName("name_key").HasMaxLength(100).IsRequired();
         builder.Property(c => c.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
         builder.Property(c => c.Description).HasColumnName("description").HasMaxLength(500);
         builder.Property(c => c.IconUrl).HasColumnName("icon_url").HasMaxLength(500);

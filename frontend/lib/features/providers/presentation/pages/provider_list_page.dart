@@ -14,6 +14,8 @@ import '../../../../core/utils/helpers/map_helper.dart';
 import '../../../../core/widgets/sf_chip.dart';
 import '../../../../core/widgets/sf_empty_state.dart';
 import '../../../../core/widgets/sf_search_bar.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../map/presentation/utils/marker_icon_cache.dart';
 import '../../domain/entities/provider_entity.dart';
 import '../bloc/provider_filter_cubit.dart';
@@ -70,6 +72,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: BlocListener<ProviderFilterCubit, ProviderFilterState>(
@@ -88,18 +91,18 @@ class _ProviderListPageState extends State<ProviderListPage> {
                   if (state is ProviderListError) {
                     return SfEmptyState(
                       icon: Icons.error_outline,
-                      title: 'Something went wrong',
-                      description: state.message,
-                      actionText: 'Retry',
+                      title: l10n.provider_list_error_title,
+                      description: state.failure.localizedMessage(l10n),
+                      actionText: l10n.common_retry,
                       onAction: _fetchProviders,
                     );
                   }
                   if (state is ProviderListLoaded) {
                     if (state.providers.isEmpty) {
-                      return const SfEmptyState(
+                      return SfEmptyState(
                         icon: Icons.search_off,
-                        title: 'No providers found',
-                        description: 'Try adjusting your filters.',
+                        title: l10n.provider_list_empty_title,
+                        description: l10n.provider_list_empty_desc,
                       );
                     }
                     return _viewMode == _ViewMode.list
@@ -117,6 +120,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + AppSpacing.lg,
@@ -160,7 +164,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Service Providers',
+                    Text(l10n.provider_list_title,
                         style: AppTextStyles.headlineSmall),
                     BlocBuilder<ProviderListBloc, ProviderListState>(
                       builder: (context, state) {
@@ -168,7 +172,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
                             ? state.providers.length
                             : 0;
                         return Text(
-                          '$count providers',
+                          l10n.provider_list_count(count),
                           style: AppTextStyles.bodySmall,
                         );
                       },
@@ -185,7 +189,7 @@ class _ProviderListPageState extends State<ProviderListPage> {
           const SizedBox(height: AppSpacing.md),
           SfSearchBar(
             controller: _searchController,
-            hint: 'Search providers...',
+            hint: l10n.provider_list_search_hint,
             onSubmitted: (query) {
               final trimmed = query.trim();
               context.read<ProviderFilterCubit>().updateSearchQuery(
@@ -199,10 +203,10 @@ class _ProviderListPageState extends State<ProviderListPage> {
             child: Row(
               children: [
                 for (final (i, label) in [
-                  'Nearest',
-                  'Top Rated',
-                  'Price',
-                  'More Filters'
+                  l10n.provider_list_filter_nearest,
+                  l10n.provider_list_filter_top_rated,
+                  l10n.provider_list_filter_price,
+                  l10n.provider_list_filter_more,
                 ].indexed)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),

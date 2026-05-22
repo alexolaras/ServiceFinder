@@ -11,6 +11,7 @@ import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/utils/helpers/map_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 
 /// Result returned from [LocationPickerPage] when the user confirms a pick.
 class LocationPickResult {
@@ -157,6 +158,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final initialCamera = widget.initialPosition != null
         ? MapHelper.cameraFor(
             lat: widget.initialPosition!.latitude,
@@ -225,14 +227,14 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                               Expanded(
                                 child: _resolvingAddress
                                     ? Text(
-                                        'Finding address…',
+                                        l10n.location_picker_finding_address,
                                         style: AppTextStyles.bodySmall.copyWith(
                                           color: AppColors.textSecondary,
                                         ),
                                       )
                                     : Text(
                                         _currentAddress ??
-                                            'Drag the map to pin a location',
+                                            l10n.location_picker_drag_hint,
                                         style: AppTextStyles.bodySmall,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
@@ -282,7 +284,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Service location', style: AppTextStyles.titleMedium),
+                  Text(l10n.location_picker_service_location, style: AppTextStyles.titleMedium),
                   const SizedBox(height: 4),
                   if (_currentTarget != null)
                     Text(
@@ -294,7 +296,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                     ),
                   const SizedBox(height: AppSpacing.lg),
                   SfGradientButton(
-                    text: 'Use this location',
+                    text: l10n.location_picker_use_location,
                     icon: Icons.check_rounded,
                     onPressed: _currentTarget == null ? null : _confirm,
                   ),

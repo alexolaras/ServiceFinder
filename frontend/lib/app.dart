@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/auth/auth_event_bus.dart';
 import 'core/config/routes/app_router.dart';
 import 'core/config/routes/route_names.dart';
 import 'core/config/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection_container.dart';
+import 'core/localization/locale_cubit.dart';
 import 'core/notifications/push_notification_service.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
@@ -32,6 +35,7 @@ class App extends StatefulWidget {
 
 class _AppState extends State<App> with WidgetsBindingObserver {
   late final AuthBloc _authBloc;
+  late final LocaleCubit _localeCubit;
   late final StreamSubscription<AuthBusEvent> _authBusSub;
   late final StreamSubscription<AuthState> _authStateSub;
   late final PushNotificationService _pushService;
@@ -45,6 +49,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _authBloc = sl<AuthBloc>();
+    _localeCubit = sl<LocaleCubit>()..bootstrap();
     _authStateSub = _authBloc.stream.listen(_handleAuthStateChange);
     _authBloc.add(const AuthCheckCachedUser());
     _authBusSub = AuthEventBus.stream.listen((event) {
@@ -159,6 +164,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     return MultiBlocProvider(
       providers: [
         BlocProvider.value(value: _authBloc),
+        BlocProvider.value(value: _localeCubit),
         BlocProvider(create: (_) => sl<CategoryBloc>()),
         BlocProvider(create: (_) => sl<ProviderListBloc>()),
         BlocProvider(create: (_) => sl<ProviderFilterCubit>()),
@@ -176,11 +182,28 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             AppRouter.router.go('/login');
           }
         },
-        child: MaterialApp.router(
-          title: AppConstants.appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          routerConfig: AppRouter.router,
+        child: BlocBuilder<LocaleCubit, Locale?>(
+          builder: (context, locale) => MaterialApp.router(
+            title: AppConstants.appName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            routerConfig: AppRouter.router,
+            locale: locale,
+            supportedLocales: LocaleCubit.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            localeResolutionCallback: (deviceLocale, supported) {
+              if (locale != null) return locale;
+              for (final s in supported) {
+                if (s.languageCode == deviceLocale?.languageCode) return s;
+              }
+              return LocaleCubit.fallbackLocale;
+            },
+          ),
         ),
       ),
     );

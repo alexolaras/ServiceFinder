@@ -8,6 +8,8 @@ import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_text_field.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -38,6 +40,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: BlocListener<AuthBloc, AuthState>(
@@ -45,8 +48,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           if (state is AuthForgotPasswordEmailSent) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text(
-                  "If that email exists, we've sent you a reset link.",
+                content: Text(
+                  l10n.auth_reset_email_sent,
                 ),
                 backgroundColor: AppColors.emerald,
                 behavior: SnackBarBehavior.floating,
@@ -59,7 +62,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           } else if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Text(state.failure.localizedMessage(l10n)),
                 backgroundColor: AppColors.coral,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
@@ -118,32 +121,32 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                                 ),
                                 const SizedBox(height: AppSpacing.lg),
                                 Text(
-                                  'Forgot Password?',
+                                  l10n.auth_forgot_title,
                                   style: AppTextStyles.headlineMedium,
                                 ),
                                 const SizedBox(height: AppSpacing.sm),
                                 Text(
-                                  "Enter your email and we'll send you a reset link.",
+                                  l10n.auth_forgot_subtitle,
                                   textAlign: TextAlign.center,
                                   style: AppTextStyles.bodyMedium,
                                 ),
                                 const SizedBox(height: AppSpacing.xxl),
                                 SfTextField(
                                   controller: _emailController,
-                                  hint: 'Email',
+                                  hint: l10n.auth_email_hint,
                                   prefixIcon: const Icon(
                                     Icons.mail_outline,
                                     color: AppColors.textSecondary,
                                   ),
                                   keyboardType: TextInputType.emailAddress,
-                                  validator: Validators.email,
+                                  validator: Validators.email(l10n),
                                   textInputAction: TextInputAction.done,
                                 ),
                                 const SizedBox(height: AppSpacing.xxl),
                                 BlocBuilder<AuthBloc, AuthState>(
                                   builder: (context, state) {
                                     return SfGradientButton(
-                                      text: 'Send Reset Link',
+                                      text: l10n.auth_send_reset_link,
                                       isLoading: state is AuthLoading,
                                       onPressed: _onSubmit,
                                     );

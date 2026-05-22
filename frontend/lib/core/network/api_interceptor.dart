@@ -1,16 +1,22 @@
 import 'package:dio/dio.dart';
+import 'dart:ui';
 import '../auth/auth_event_bus.dart';
 import '../config/app_config.dart';
 import '../constants/api_endpoints.dart';
+import '../localization/locale_cubit.dart';
 import '../storage/secure_storage.dart';
 import '../utils/logger.dart';
 
 /// Dio interceptor that attaches auth headers and handles token refresh.
 class ApiInterceptor extends Interceptor {
   final SecureStorage _secureStorage;
+  final LocaleCubit _localeCubit;
 
-  ApiInterceptor({required SecureStorage secureStorage})
-      : _secureStorage = secureStorage;
+  ApiInterceptor({
+    required SecureStorage secureStorage,
+    required LocaleCubit localeCubit,
+  }) : _secureStorage = secureStorage,
+       _localeCubit = localeCubit;
 
   @override
   Future<void> onRequest(
@@ -22,6 +28,8 @@ class ApiInterceptor extends Interceptor {
       if (token != null) {
         options.headers['Authorization'] = 'Bearer $token';
       }
+      final locale = _localeCubit.state ?? PlatformDispatcher.instance.locale;
+      options.headers['Accept-Language'] = locale.languageCode;
     } catch (e, st) {
       AppLogger.error(e, st, 'ApiInterceptor:onRequest');
     }
@@ -67,20 +75,19 @@ class ApiInterceptor extends Interceptor {
     }
 
     try {
-      final refreshDio = Dio(BaseOptions(
-        baseUrl: AppConfig.baseUrl,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-      ));
+      final refreshDio = Dio(
+        BaseOptions(
+          baseUrl: AppConfig.baseUrl,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
 
       final response = await refreshDio.post(
         ApiEndpoints.refreshToken,
-        data: {
-          'access_token': accessToken,
-          'refresh_token': refreshToken,
-        },
+        data: {'access_token': accessToken, 'refresh_token': refreshToken},
       );
 
       final newAccessToken = response.data['access_token'] as String;

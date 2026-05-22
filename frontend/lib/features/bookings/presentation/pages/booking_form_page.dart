@@ -6,10 +6,13 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/localization/date_formatter.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_sticky_bottom_bar.dart';
 import '../../../../core/widgets/sf_text_field.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../providers/domain/entities/service_entity.dart';
 import '../bloc/booking_bloc.dart';
 import '../bloc/booking_event.dart';
@@ -104,9 +107,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
   }
 
   void _nextStep() {
+    final l10n = AppLocalizations.of(context);
     if (_currentStep == 0 && _selectedTimeIndex == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a time slot')),
+        SnackBar(content: Text(l10n.booking_form_select_time_slot)),
       );
       return;
     }
@@ -115,17 +119,15 @@ class _BookingFormPageState extends State<BookingFormPage> {
       final hasPin = _pickedLocation != null;
       if (!hasPin && address.length < 5) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pick a location on the map or enter an address so the provider can find you.',
-            ),
+          SnackBar(
+            content: Text(l10n.booking_form_location_error),
           ),
         );
         return;
       }
       if (_selectedServiceIndex == null && widget.services.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select a service')),
+          SnackBar(content: Text(l10n.booking_form_select_service_error)),
         );
         return;
       }
@@ -157,8 +159,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   void _submit() {
     if (_selectedTimeIndex == null) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a time slot')),
+        SnackBar(content: Text(l10n.booking_form_select_time_slot)),
       );
       return;
     }
@@ -239,7 +242,12 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final stepLabels = ['Date & Time', 'Details', 'Confirm'];
+    final l10n = AppLocalizations.of(context);
+    final stepLabels = [
+      l10n.booking_form_step_datetime,
+      l10n.booking_form_step_details,
+      l10n.booking_form_step_confirm,
+    ];
 
     return Scaffold(
       backgroundColor: AppColors.offWhite,
@@ -251,16 +259,17 @@ class _BookingFormPageState extends State<BookingFormPage> {
             context.read<BookingBloc>().add(const BookingsFetchRequested());
             context.read<ProfileBloc>().add(const ProfileFetchRequested());
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Booking confirmed!')),
+              SnackBar(content: Text(l10n.booking_confirmed_toast)),
             );
             context.pop();
           } else if (state is BookingError) {
             final validationMessages = state.validationErrors?.entries
                 .expand((e) => e.value)
                 .join('\n');
+            final baseMessage = state.failure.localizedMessage(l10n);
             final displayMessage = validationMessages != null
-                ? '${state.message}\n$validationMessages'
-                : state.message;
+                ? '$baseMessage\n$validationMessages'
+                : baseMessage;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(displayMessage),
@@ -307,9 +316,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Book Service',
+                            Text(l10n.booking_form_book_service,
                                 style: AppTextStyles.headlineSmall),
-                            Text(widget.providerName ?? 'Provider',
+                            Text(widget.providerName ?? l10n.booking_form_provider_fallback,
                                 style: AppTextStyles.bodySmall),
                           ],
                         ),
@@ -338,7 +347,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Step ${_currentStep + 1}: ${stepLabels[_currentStep]}',
+                    l10n.booking_form_step_label(_currentStep + 1, stepLabels[_currentStep]),
                     style: AppTextStyles.labelMedium,
                   ),
                 ],
@@ -363,7 +372,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
               child: BlocBuilder<BookingBloc, BookingState>(
                 builder: (context, state) {
                   return SfGradientButton(
-                    text: _currentStep == 2 ? 'Confirm Booking' : 'Continue',
+                    text: _currentStep == 2 ? l10n.booking_form_confirm_booking : l10n.booking_form_continue,
                     isLoading: state is BookingLoading,
                     onPressed: _nextStep,
                   );
@@ -378,14 +387,14 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   // ── Step 1: Date & Time ──
   Widget _buildStep1() {
-    final dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    final l10n = AppLocalizations.of(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Select Date', style: AppTextStyles.headlineSmall),
+          Text(l10n.booking_form_select_date, style: AppTextStyles.headlineSmall),
           const SizedBox(height: AppSpacing.lg),
 
           // Date grid
@@ -419,7 +428,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        dayNames[(date.weekday - 1) % 7],
+                        LocalizedDateFormatter.weekday(l10n, date.weekday),
                         style: AppTextStyles.labelSmall.copyWith(
                           color: isSelected
                               ? AppColors.white
@@ -445,7 +454,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
           ),
 
           const SizedBox(height: AppSpacing.xxl),
-          Text('Select Time', style: AppTextStyles.headlineSmall),
+          Text(l10n.booking_form_select_time, style: AppTextStyles.headlineSmall),
           const SizedBox(height: AppSpacing.lg),
 
           // Time grid — driven by provider availability for the selected day
@@ -454,7 +463,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
             if (slots.isEmpty) {
               return Center(
                 child: Text(
-                  'No availability for this day',
+                  l10n.booking_form_no_availability,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -505,7 +514,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                         ),
                         if (isBooked)
                           Text(
-                            'Booked',
+                            l10n.booking_form_slot_booked,
                             style: AppTextStyles.labelSmall.copyWith(
                               color: AppColors.textSecondary,
                               fontSize: 10,
@@ -525,16 +534,17 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   // ── Step 2: Details ──
   Widget _buildStep2() {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Select Service', style: AppTextStyles.headlineSmall),
+          Text(l10n.booking_form_select_service, style: AppTextStyles.headlineSmall),
           const SizedBox(height: AppSpacing.lg),
           if (widget.services.isEmpty)
             Text(
-              'No services available',
+              l10n.booking_form_no_services,
               style: AppTextStyles.bodySmall.copyWith(
                 color: AppColors.textSecondary,
               ),
@@ -569,7 +579,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              Text('Location', style: AppTextStyles.headlineSmall),
+              Text(l10n.booking_form_location, style: AppTextStyles.headlineSmall),
               Text(
                 ' *',
                 style: AppTextStyles.headlineSmall
@@ -579,7 +589,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Pin it on the map or type the address so the provider can navigate to you.',
+            l10n.booking_form_location_hint,
             style: AppTextStyles.labelSmall
                 .copyWith(color: AppColors.textSecondary),
           ),
@@ -592,18 +602,18 @@ class _BookingFormPageState extends State<BookingFormPage> {
           const SizedBox(height: AppSpacing.md),
           SfTextField(
             controller: _addressController,
-            hint: 'Street, number, city (optional if pinned)',
+            hint: l10n.booking_form_address_hint,
             prefixIcon:
                 const Icon(Icons.location_on, color: AppColors.textSecondary),
             onChanged: (_) => setState(() {}),
           ),
 
           const SizedBox(height: AppSpacing.lg),
-          Text('Notes (optional)', style: AppTextStyles.headlineSmall),
+          Text(l10n.booking_form_notes_label, style: AppTextStyles.headlineSmall),
           const SizedBox(height: AppSpacing.md),
           SfTextField(
             controller: _notesController,
-            hint: 'Any special instructions...',
+            hint: l10n.booking_form_notes_hint,
             maxLines: 4,
           ),
         ],
@@ -613,12 +623,13 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   // ── Step 3: Confirm ──
   Widget _buildStep3() {
+    final l10n = AppLocalizations.of(context);
     final selectedDate = _dates[_selectedDateIndex];
     final selectedTime = _selectedTimeIndex != null
         ? _timeSlots[_selectedTimeIndex!]
         : null;
 
-    final providerName = widget.providerName ?? 'Provider';
+    final providerName = widget.providerName ?? l10n.booking_form_provider_fallback;
     final providerRating = widget.providerRating ?? 4.8;
 
     return SingleChildScrollView(
@@ -627,7 +638,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Booking Summary', style: AppTextStyles.headlineSmall),
+            Text(l10n.booking_form_summary, style: AppTextStyles.headlineSmall),
             const SizedBox(height: AppSpacing.lg),
 
             // ── Provider info ──
@@ -678,29 +689,29 @@ class _BookingFormPageState extends State<BookingFormPage> {
             // Details
             _SummaryRow(
               icon: Icons.calendar_today,
-              label: 'Date',
+              label: l10n.booking_form_summary_date,
               value: '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
             ),
             const SizedBox(height: AppSpacing.lg),
             _SummaryRow(
               icon: Icons.access_time,
-              label: 'Time',
-              value: selectedTime ?? 'Not selected',
+              label: l10n.booking_form_summary_time,
+              value: selectedTime ?? l10n.common_not_selected,
               isMono: true,
             ),
             const SizedBox(height: AppSpacing.lg),
             _SummaryRow(
               icon: Icons.build_rounded,
-              label: 'Service',
+              label: l10n.booking_form_summary_service,
               value: _selectedServiceIndex != null
                   ? widget.services[_selectedServiceIndex!].name
-                  : 'Not selected',
+                  : l10n.common_not_selected,
             ),
             if (_addressController.text.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.lg),
               _SummaryRow(
                 icon: Icons.location_on,
-                label: 'Address',
+                label: l10n.booking_form_summary_address,
                 value: _addressController.text,
               ),
             ],
@@ -708,7 +719,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
               const SizedBox(height: AppSpacing.lg),
               _SummaryRow(
                 icon: Icons.pin_drop,
-                label: 'Pinned',
+                label: l10n.booking_form_summary_pinned,
                 value:
                     '${_pickedLocation!.latitude.toStringAsFixed(5)}, ${_pickedLocation!.longitude.toStringAsFixed(5)}',
                 isMono: true,
@@ -718,7 +729,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
               const SizedBox(height: AppSpacing.lg),
               _SummaryRow(
                 icon: Icons.note,
-                label: 'Notes',
+                label: l10n.booking_form_summary_notes,
                 value: _notesController.text,
               ),
             ],
@@ -729,7 +740,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Estimated Price', style: AppTextStyles.titleMedium),
+                Text(l10n.booking_form_estimated_price, style: AppTextStyles.titleMedium),
                 Text(
                   _selectedServiceIndex != null
                       ? '\$${widget.services[_selectedServiceIndex!].basePrice.toStringAsFixed(2)}'
@@ -758,6 +769,7 @@ class _LocationPickerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final hasPin = picked != null;
     return InkWell(
       onTap: onPick,
@@ -799,14 +811,14 @@ class _LocationPickerTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    hasPin ? 'Pinned on map' : 'Pick location on map',
+                    hasPin ? l10n.location_picker_pinned_on_map : l10n.location_picker_pick_on_map,
                     style: AppTextStyles.titleSmall,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     hasPin
                         ? '${picked!.latitude.toStringAsFixed(5)}, ${picked!.longitude.toStringAsFixed(5)}'
-                        : 'Tap to open the map picker',
+                        : l10n.location_picker_tap_to_open,
                     style: AppTextStyles.labelSmall.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -816,7 +828,7 @@ class _LocationPickerTile extends StatelessWidget {
             ),
             if (hasPin)
               IconButton(
-                tooltip: 'Clear pin',
+                tooltip: l10n.location_picker_clear_pin,
                 icon: const Icon(Icons.close, size: 18),
                 color: AppColors.textSecondary,
                 onPressed: onClear,

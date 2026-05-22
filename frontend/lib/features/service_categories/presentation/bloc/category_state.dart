@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/category_entity.dart';
 
 sealed class CategoryState extends Equatable {
@@ -26,10 +27,10 @@ class CategoryLoaded extends CategoryState {
 }
 
 class CategoryError extends CategoryState {
-  final String message;
+  final Failure failure;
 
-  const CategoryError({required this.message});
+  const CategoryError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }

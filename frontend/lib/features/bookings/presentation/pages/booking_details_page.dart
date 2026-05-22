@@ -12,9 +12,12 @@ import '../../../../core/config/routes/route_names.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
+import '../../../../core/localization/date_formatter.dart';
 import '../../../../core/utils/helpers/map_helper.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_status_badge.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../messages/domain/usecases/create_conversation_usecase.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../domain/entities/booking_entity.dart';
@@ -113,10 +116,11 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
             current is BookingCancelled ||
             current is BookingError,
         listener: (context, state) {
+          final l10n = AppLocalizations.of(context);
           if (state is BookingCancelled) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Booking cancelled'),
+              SnackBar(
+                content: Text(l10n.booking_cancelled_toast),
                 backgroundColor: AppColors.emerald,
               ),
             );
@@ -124,7 +128,7 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
           } else if (state is BookingError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Text(state.failure.localizedMessage(l10n)),
                 backgroundColor: AppColors.coral,
               ),
             );
@@ -226,7 +230,7 @@ class _Header extends StatelessWidget {
                 constraints: const BoxConstraints(),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text('Booking details', style: AppTextStyles.headlineLarge),
+              Text(AppLocalizations.of(context).booking_details_title, style: AppTextStyles.headlineLarge),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -338,29 +342,31 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
     super.dispose();
   }
 
-  String _staleness(DateTime? at) {
-    if (at == null) return 'Waiting for provider…';
+  String _staleness(AppLocalizations l10n, DateTime? at) {
+    if (at == null) return l10n.booking_details_waiting_provider;
     final secs = DateTime.now().difference(at).inSeconds;
-    if (secs < 5) return 'Just now';
-    if (secs < 60) return '${secs}s ago';
+    if (secs < 5) return l10n.booking_details_just_now;
+    if (secs < 60) return l10n.booking_details_seconds_ago(secs);
     final mins = secs ~/ 60;
-    if (mins < 60) return '${mins}m ago';
-    return '${mins ~/ 60}h ago';
+    if (mins < 60) return l10n.booking_details_minutes_ago(mins);
+    return l10n.booking_details_hours_ago(mins ~/ 60);
   }
 
-  String _formatEta(int seconds) {
-    if (seconds < 60) return '${seconds}s';
+  String _formatEta(AppLocalizations l10n, int seconds) {
+    if (seconds < 60) return l10n.booking_details_eta_seconds(seconds);
     final mins = (seconds / 60).round();
-    if (mins < 60) return '$mins min';
+    if (mins < 60) return l10n.booking_details_eta_minutes(mins);
     final hours = mins ~/ 60;
     final remMins = mins % 60;
-    return remMins == 0 ? '${hours}h' : '${hours}h ${remMins}m';
+    return remMins == 0
+        ? l10n.booking_details_eta_hours(hours)
+        : l10n.booking_details_eta_hours_minutes(hours, remMins);
   }
 
-  String _formatDistance(int meters) {
-    if (meters < 1000) return '$meters m';
+  String _formatDistance(AppLocalizations l10n, int meters) {
+    if (meters < 1000) return l10n.booking_details_distance_m(meters);
     final km = meters / 1000;
-    return '${km.toStringAsFixed(km >= 10 ? 0 : 1)} km';
+    return l10n.booking_details_distance_km(km.toStringAsFixed(km >= 10 ? 0 : 1));
   }
 
   Future<void> _fitBounds(BookingTrackingState state) async {
@@ -418,6 +424,7 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
         }
       },
       builder: (context, state) {
+        final l10n = AppLocalizations.of(context);
         final loc = state.providerLocation;
         final isStale = state.lastUpdated != null &&
             DateTime.now().difference(state.lastUpdated!).inSeconds > 60;
@@ -442,10 +449,10 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    Text('Live tracking', style: AppTextStyles.titleMedium),
+                    Text(l10n.booking_details_live_tracking, style: AppTextStyles.titleMedium),
                     const Spacer(),
                     Text(
-                      _staleness(state.lastUpdated),
+                      _staleness(l10n, state.lastUpdated),
                       style: AppTextStyles.labelSmall
                           .copyWith(color: AppColors.textSecondary),
                     ),
@@ -458,9 +465,9 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
                     AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm,
                   ),
                   child: _EtaBadge(
-                    eta: _formatEta(state.etaSeconds!),
+                    eta: _formatEta(l10n, state.etaSeconds!),
                     distance: state.distanceMeters != null
-                        ? _formatDistance(state.distanceMeters!)
+                        ? _formatDistance(l10n, state.distanceMeters!)
                         : null,
                   ),
                 )
@@ -480,7 +487,7 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
-                          'No address on this booking — route unavailable.',
+                          l10n.booking_details_no_address_for_route,
                           style: AppTextStyles.labelSmall.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -508,9 +515,8 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
                               const SizedBox(height: AppSpacing.md),
                               Text(
                                 state.status == BookingTrackingStatus.error
-                                    ? state.errorMessage ??
-                                        'Tracking unavailable'
-                                    : 'Waiting for first location update…',
+                                    ? l10n.booking_details_tracking_unavailable
+                                    : l10n.booking_details_waiting_first_update,
                                 style: AppTextStyles.bodySmall,
                                 textAlign: TextAlign.center,
                               ),
@@ -545,7 +551,7 @@ class _LiveTrackingCardState extends State<_LiveTrackingCard> {
                                         BitmapDescriptor.hueAzure,
                                       ),
                                       infoWindow: InfoWindow(
-                                        title: 'Destination',
+                                        title: l10n.booking_details_destination,
                                         snippet: widget.booking.address,
                                       ),
                                     ),
@@ -613,6 +619,7 @@ class _EtaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -628,7 +635,7 @@ class _EtaBadge extends StatelessWidget {
           const Icon(Icons.timer_outlined, size: 16, color: AppColors.amber),
           const SizedBox(width: AppSpacing.sm),
           Text(
-            'Arriving in $eta',
+            l10n.booking_details_arriving_in(eta),
             style: AppTextStyles.labelMedium.copyWith(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.w600,
@@ -690,41 +697,35 @@ class _ScheduleCard extends StatelessWidget {
   final BookingEntity booking;
   const _ScheduleCard({required this.booking});
 
-  String _formatDate(DateTime dt) {
-    const weekdays = [
-      'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday',
-    ];
-    const months = [
-      'January','February','March','April','May','June',
-      'July','August','September','October','November','December',
-    ];
-    return '${weekdays[dt.weekday - 1]}, ${months[dt.month - 1]} ${dt.day}, ${dt.year}';
-  }
-
-  String? _countdown() {
+  String? _countdown(AppLocalizations l10n) {
     if (booking.status != BookingStatus.confirmed &&
         booking.status != BookingStatus.pending) {
       return null;
     }
     final diff = booking.scheduledAt.difference(DateTime.now());
     if (diff.isNegative) return null;
-    if (diff.inDays > 0) return 'in ${diff.inDays}d ${diff.inHours % 24}h';
-    if (diff.inHours > 0) return 'in ${diff.inHours}h ${diff.inMinutes % 60}m';
-    return 'in ${diff.inMinutes}m';
+    if (diff.inDays > 0) {
+      return l10n.booking_details_countdown_days(diff.inDays, diff.inHours % 24);
+    }
+    if (diff.inHours > 0) {
+      return l10n.booking_details_countdown_hours(diff.inHours, diff.inMinutes % 60);
+    }
+    return l10n.booking_details_countdown_minutes(diff.inMinutes);
   }
 
   @override
   Widget build(BuildContext context) {
-    final cd = _countdown();
+    final l10n = AppLocalizations.of(context);
+    final cd = _countdown(l10n);
     return SfCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Schedule', style: AppTextStyles.titleMedium),
+          Text(l10n.booking_details_schedule, style: AppTextStyles.titleMedium),
           const SizedBox(height: AppSpacing.md),
           _IconRow(
             icon: Icons.calendar_today_rounded,
-            label: _formatDate(booking.scheduledAt),
+            label: LocalizedDateFormatter.fullDate(l10n, booking.scheduledAt),
           ),
           const SizedBox(height: AppSpacing.sm),
           _IconRow(
@@ -752,11 +753,12 @@ class _ServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SfCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Service', style: AppTextStyles.titleMedium),
+          Text(l10n.booking_details_service, style: AppTextStyles.titleMedium),
           const SizedBox(height: AppSpacing.md),
           _IconRow(
             icon: Icons.handyman_outlined,
@@ -767,7 +769,7 @@ class _ServiceCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Total',
+                  l10n.booking_details_total,
                   style: AppTextStyles.labelSmall
                       .copyWith(color: AppColors.textSecondary),
                 ),
@@ -799,11 +801,12 @@ class _AddressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SfCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Address', style: AppTextStyles.titleMedium),
+          Text(l10n.booking_details_address, style: AppTextStyles.titleMedium),
           const SizedBox(height: AppSpacing.md),
           _IconRow(icon: Icons.location_on_rounded, label: booking.address!),
           const SizedBox(height: AppSpacing.md),
@@ -815,7 +818,7 @@ class _AddressCard extends StatelessWidget {
               shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.map_rounded, size: 16),
-            label: const Text('Open in Maps'),
+            label: Text(l10n.booking_details_open_in_maps),
           ),
         ],
       ),
@@ -831,11 +834,12 @@ class _NotesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SfCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Notes', style: AppTextStyles.titleMedium),
+          Text(l10n.booking_details_notes, style: AppTextStyles.titleMedium),
           const SizedBox(height: AppSpacing.sm),
           Text(notes, style: AppTextStyles.bodyMedium),
         ],
@@ -851,6 +855,7 @@ class _ContactCard extends StatelessWidget {
   const _ContactCard({required this.booking});
 
   Future<void> _openChat(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     try {
@@ -860,7 +865,7 @@ class _ContactCard extends StatelessWidget {
       result.fold(
         (failure) {
           messenger.showSnackBar(SnackBar(
-            content: Text(failure.message),
+            content: Text(failure.localizedMessage(l10n)),
             backgroundColor: AppColors.coral,
           ));
         },
@@ -874,7 +879,7 @@ class _ContactCard extends StatelessWidget {
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-        content: Text('Could not open chat: $e'),
+        content: Text(l10n.booking_details_open_chat_failed(e.toString())),
         backgroundColor: AppColors.coral,
       ));
     }
@@ -882,6 +887,7 @@ class _ContactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isClosed = booking.status == BookingStatus.completed ||
         booking.status == BookingStatus.cancelled;
 
@@ -889,7 +895,7 @@ class _ContactCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Contact provider', style: AppTextStyles.titleMedium),
+          Text(l10n.booking_details_contact, style: AppTextStyles.titleMedium),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
@@ -903,7 +909,7 @@ class _ContactCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
-                  label: const Text('Message'),
+                  label: Text(l10n.booking_details_message),
                 ),
               ),
             ],
@@ -922,29 +928,30 @@ class _TimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final steps = <_TimelineStep>[
       _TimelineStep(
-        label: 'Created',
+        label: l10n.booking_details_timeline_created,
         timestamp: booking.createdAt,
         done: true,
       ),
       _TimelineStep(
-        label: 'Confirmed',
+        label: l10n.booking_details_timeline_confirmed,
         timestamp: null,
         done: booking.status == BookingStatus.confirmed ||
             booking.status == BookingStatus.inProgress ||
             booking.status == BookingStatus.completed,
       ),
       _TimelineStep(
-        label: 'In progress',
+        label: l10n.booking_details_timeline_in_progress,
         timestamp: null,
         done: booking.status == BookingStatus.inProgress ||
             booking.status == BookingStatus.completed,
       ),
       _TimelineStep(
         label: booking.status == BookingStatus.cancelled
-            ? 'Cancelled'
-            : 'Completed',
+            ? l10n.booking_details_timeline_cancelled
+            : l10n.booking_details_timeline_completed,
         timestamp: null,
         done: booking.status == BookingStatus.completed ||
             booking.status == BookingStatus.cancelled,
@@ -956,7 +963,7 @@ class _TimelineCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Status', style: AppTextStyles.titleMedium),
+          Text(l10n.booking_details_status, style: AppTextStyles.titleMedium),
           const SizedBox(height: AppSpacing.md),
           for (var i = 0; i < steps.length; i++)
             _TimelineRow(
@@ -1060,22 +1067,21 @@ class _Actions extends StatelessWidget {
   const _Actions({required this.booking});
 
   Future<void> _confirmCancel(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel booking?'),
-        content: const Text(
-          'This will notify the provider that you have cancelled. This cannot be undone.',
-        ),
+        title: Text(l10n.booking_cancel_dialog_title),
+        content: Text(l10n.booking_cancel_dialog_customer_msg),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep'),
+            child: Text(l10n.common_keep),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.coral),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Cancel booking'),
+            child: Text(l10n.booking_cancel_dialog_cancel_action),
           ),
         ],
       ),
@@ -1087,6 +1093,7 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final canCancel = booking.status == BookingStatus.pending ||
         booking.status == BookingStatus.confirmed;
     final canRebook = booking.status == BookingStatus.completed ||
@@ -1107,7 +1114,7 @@ class _Actions extends StatelessWidget {
               ),
               icon: const Icon(Icons.close_rounded, size: 16),
               label: Text(
-                'Cancel booking',
+                l10n.booking_details_cancel,
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -1128,7 +1135,7 @@ class _Actions extends StatelessWidget {
               ),
               icon: const Icon(Icons.replay_rounded, size: 16),
               label: Text(
-                'Rebook',
+                l10n.booking_details_rebook,
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

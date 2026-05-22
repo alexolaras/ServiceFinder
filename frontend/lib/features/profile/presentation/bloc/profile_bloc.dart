@@ -26,7 +26,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     emit(const ProfileLoading());
     final result = await _getProfileUseCase(const NoParams());
     result.fold(
-      (failure) => emit(ProfileError(message: failure.message)),
+      (failure) => emit(ProfileError(failure: failure)),
       (profile) => emit(ProfileLoaded(profile: profile)),
     );
   }
@@ -44,7 +44,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       ),
     );
     result.fold(
-      (failure) => emit(ProfileError(message: failure.message)),
+      (failure) => emit(ProfileError(failure: failure)),
       (profile) => emit(ProfileUpdateSuccess(profile: profile)),
     );
   }

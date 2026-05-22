@@ -25,7 +25,7 @@ class ProviderListBloc extends Bloc<ProviderListEvent, ProviderListState> {
     emit(const ProviderListLoading());
     final result = await _getProvidersUseCase(event.filter);
     result.fold(
-      (failure) => emit(ProviderListError(message: failure.message)),
+      (failure) => emit(ProviderListError(failure: failure)),
       (providers) => emit(ProviderListLoaded(providers: providers)),
     );
   }
@@ -44,7 +44,7 @@ class ProviderListBloc extends Bloc<ProviderListEvent, ProviderListState> {
       ),
     );
     result.fold(
-      (failure) => emit(ProviderListError(message: failure.message)),
+      (failure) => emit(ProviderListError(failure: failure)),
       (providers) => emit(ProviderListLoaded(providers: providers)),
     );
   }

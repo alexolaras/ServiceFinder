@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 import '../../bloc/provider_filter_cubit.dart';
 import '../../bloc/provider_filter_state.dart';
 
@@ -9,9 +10,12 @@ class FilterBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocBuilder<ProviderFilterCubit, ProviderFilterState>(
       builder: (context, state) {
         final cubit = context.read<ProviderFilterCubit>();
+        final maxDistance = state.filter.maxDistanceKm;
+        final minRating = state.filter.minRating;
         return Padding(
           padding: EdgeInsets.only(
             left: 24,
@@ -24,41 +28,43 @@ class FilterBottomSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Filters',
+                l10n.provider_filter_title,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 20),
 
               // Max distance slider
-              Text('Max distance: '
-                  '${state.filter.maxDistanceKm?.toStringAsFixed(0) ?? 'Any'} km'),
+              Text(maxDistance != null
+                  ? l10n.provider_filter_max_distance(maxDistance.toStringAsFixed(0))
+                  : l10n.provider_filter_max_distance_any),
               Slider(
-                value: state.filter.maxDistanceKm ?? 50,
+                value: maxDistance ?? 50,
                 min: 1,
                 max: 100,
                 divisions: 99,
                 label:
-                    '${state.filter.maxDistanceKm?.toStringAsFixed(0) ?? '50'} km',
+                    '${maxDistance?.toStringAsFixed(0) ?? '50'} km',
                 onChanged: (val) => cubit.updateMaxDistance(val),
               ),
               const SizedBox(height: 12),
 
               // Min rating slider
-              Text('Min rating: '
-                  '${state.filter.minRating?.toStringAsFixed(1) ?? 'Any'}'),
+              Text(minRating != null
+                  ? l10n.provider_filter_min_rating(minRating.toStringAsFixed(1))
+                  : l10n.provider_filter_min_rating_any),
               Slider(
-                value: state.filter.minRating ?? 0,
+                value: minRating ?? 0,
                 min: 0,
                 max: 5,
                 divisions: 10,
-                label: state.filter.minRating?.toStringAsFixed(1) ?? '0',
+                label: minRating?.toStringAsFixed(1) ?? '0',
                 onChanged: (val) => cubit.updateMinRating(val),
               ),
               const SizedBox(height: 12),
 
               // Available only toggle
               SwitchListTile(
-                title: const Text('Available now only'),
+                title: Text(l10n.provider_filter_available_only),
                 value: state.filter.availableOnly ?? false,
                 onChanged: cubit.toggleAvailableOnly,
                 contentPadding: EdgeInsets.zero,
@@ -73,14 +79,14 @@ class FilterBottomSheet extends StatelessWidget {
                       onPressed: () {
                         Navigator.pop(context, true);
                       },
-                      child: const Text('Reset'),
+                      child: Text(l10n.common_reset),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Apply'),
+                      child: Text(l10n.common_apply),
                     ),
                   ),
                 ],

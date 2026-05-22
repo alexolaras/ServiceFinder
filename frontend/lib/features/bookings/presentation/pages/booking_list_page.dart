@@ -9,6 +9,8 @@ import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/widgets/sf_empty_state.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../bloc/booking_bloc.dart';
 import '../bloc/booking_event.dart';
@@ -25,7 +27,6 @@ class BookingListPage extends StatefulWidget {
 class _BookingListPageState extends State<BookingListPage>
     with WidgetsBindingObserver {
   int _activeTab = 0;
-  final _tabs = ['Upcoming', 'Past', 'Cancelled'];
 
   @override
   void initState() {
@@ -71,6 +72,12 @@ class _BookingListPageState extends State<BookingListPage>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tabs = [
+      l10n.booking_tab_upcoming,
+      l10n.booking_tab_past,
+      l10n.booking_tab_cancelled,
+    ];
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: RefreshIndicator(
@@ -97,7 +104,7 @@ class _BookingListPageState extends State<BookingListPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('My Bookings', style: AppTextStyles.headlineLarge),
+                  Text(l10n.booking_my_bookings_title, style: AppTextStyles.headlineLarge),
                   const SizedBox(height: AppSpacing.lg),
 
                   // Tab switcher
@@ -108,7 +115,7 @@ class _BookingListPageState extends State<BookingListPage>
                       borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
                     child: Row(
-                      children: List.generate(_tabs.length, (i) {
+                      children: List.generate(tabs.length, (i) {
                         final isActive = _activeTab == i;
                         return Expanded(
                           child: GestureDetector(
@@ -128,7 +135,7 @@ class _BookingListPageState extends State<BookingListPage>
                                     : null,
                               ),
                               child: Text(
-                                _tabs[i],
+                                tabs[i],
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 13,
@@ -159,8 +166,8 @@ class _BookingListPageState extends State<BookingListPage>
             listener: (context, state) {
               if (state is BookingCancelled) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Booking cancelled'),
+                  SnackBar(
+                    content: Text(l10n.booking_cancelled_toast),
                     backgroundColor: AppColors.emerald,
                   ),
                 );
@@ -170,7 +177,7 @@ class _BookingListPageState extends State<BookingListPage>
               } else if (state is BookingError) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(state.message),
+                    content: Text(state.failure.localizedMessage(l10n)),
                     backgroundColor: AppColors.coral,
                   ),
                 );
@@ -240,9 +247,9 @@ class _BookingListPageState extends State<BookingListPage>
                 return SliverToBoxAdapter(
                   child: SfEmptyState(
                     icon: Icons.error_outline,
-                    title: 'Could not load bookings',
-                    description: state.message,
-                    actionText: 'Retry',
+                    title: l10n.booking_load_error,
+                    description: state.failure.localizedMessage(l10n),
+                    actionText: l10n.common_retry,
                     onAction: () => context
                         .read<BookingBloc>()
                         .add(const BookingsFetchRequested()),
@@ -285,13 +292,17 @@ class _BookingsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tabLabel =
-        activeTab == 0 ? 'upcoming' : activeTab == 1 ? 'past' : 'cancelled';
-    final description = activeTab == 0
-        ? "You don't have any upcoming bookings yet."
+    final l10n = AppLocalizations.of(context);
+    final title = activeTab == 0
+        ? l10n.booking_empty_upcoming
         : activeTab == 1
-            ? "You haven't completed any bookings yet."
-            : "You don't have any cancelled bookings.";
+            ? l10n.booking_empty_past
+            : l10n.booking_empty_cancelled;
+    final description = activeTab == 0
+        ? l10n.booking_empty_upcoming_desc
+        : activeTab == 1
+            ? l10n.booking_empty_past_desc
+            : l10n.booking_empty_cancelled_desc;
 
     return Center(
       child: Padding(
@@ -309,7 +320,7 @@ class _BookingsEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xxl),
             Text(
-              'No $tabLabel bookings',
+              title,
               style: AppTextStyles.headlineSmall,
               textAlign: TextAlign.center,
             ),
@@ -333,7 +344,7 @@ class _BookingsEmptyState extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 28),
                   ),
                   child: Text(
-                    'Browse Services',
+                    l10n.booking_browse_services,
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

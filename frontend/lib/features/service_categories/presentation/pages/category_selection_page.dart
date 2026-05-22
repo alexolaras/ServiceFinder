@@ -14,6 +14,8 @@ import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_empty_state.dart';
 import '../../../../core/widgets/sf_rating_row.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../bloc/category_bloc.dart';
 import '../bloc/category_event.dart';
 import '../bloc/category_state.dart';
@@ -33,9 +35,10 @@ class CategorySelectionPage extends StatefulWidget {
 class _CategorySelectionPageState extends State<CategorySelectionPage> {
   static const _defaultRadiusKm = 10.0;
 
-  String _locationLabel = 'Locating...';
   double? _latitude;
   double? _longitude;
+  bool _locationResolved = false;
+  bool _locationFailed = false;
 
   @override
   void initState() {
@@ -51,12 +54,18 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
 
     result.fold(
       (failure) {
-        setState(() => _locationLabel = 'Location unavailable');
+        setState(() {
+          _locationResolved = true;
+          _locationFailed = true;
+        });
       },
       (location) {
         _latitude = location.latitude;
         _longitude = location.longitude;
-        setState(() => _locationLabel = 'Your Location');
+        setState(() {
+          _locationResolved = true;
+          _locationFailed = false;
+        });
         _loadNearbyProviders();
       },
     );
@@ -73,6 +82,12 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locationLabel = !_locationResolved
+        ? l10n.categories_locating
+        : _locationFailed
+            ? l10n.categories_location_unavailable
+            : l10n.categories_your_location;
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: CustomScrollView(
@@ -108,7 +123,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                           color: AppColors.amber, size: 16),
                       const SizedBox(width: 4),
                       Text(
-                        _locationLabel,
+                        locationLabel,
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500,
@@ -136,7 +151,7 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
 
                   // Search bar
                   SfSearchBar(
-                    hint: 'Search services...',
+                    hint: l10n.categories_search_hint,
                     onSubmitted: (query) {
                       final trimmed = query.trim();
                       if (trimmed.isEmpty) return;
@@ -157,8 +172,8 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.lg),
               child: SfSectionHeader(
-                title: 'Browse Services',
-                actionText: 'See All',
+                title: l10n.categories_browse_title,
+                actionText: l10n.common_see_all,
                 onAction: () {},
               ),
             ),
@@ -219,9 +234,9 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                 return SliverToBoxAdapter(
                   child: SfEmptyState(
                     icon: Icons.error_outline,
-                    title: 'Could not load services',
-                    description: state.message,
-                    actionText: 'Retry',
+                    title: l10n.categories_load_error,
+                    description: state.failure.localizedMessage(l10n),
+                    actionText: l10n.common_retry,
                     onAction: () => context
                         .read<CategoryBloc>()
                         .add(const CategoriesFetchRequested()),
@@ -238,8 +253,8 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xxl, AppSpacing.xxl, AppSpacing.xxl, AppSpacing.lg),
               child: SfSectionHeader(
-                title: 'Available Nearby',
-                actionText: 'See All',
+                title: l10n.categories_nearby_title,
+                actionText: l10n.common_see_all,
                 onAction: () {},
               ),
             ),
@@ -355,9 +370,9 @@ class _CategorySelectionPageState extends State<CategorySelectionPage> {
                   if (state is ProviderListError) {
                     return SfEmptyState(
                       icon: Icons.error_outline,
-                      title: 'Could not load providers',
-                      description: state.message,
-                      actionText: 'Retry',
+                      title: l10n.categories_provider_load_error,
+                      description: state.failure.localizedMessage(l10n),
+                      actionText: l10n.common_retry,
                       onAction: () {
                         if (_latitude != null && _longitude != null) {
                           _loadNearbyProviders();

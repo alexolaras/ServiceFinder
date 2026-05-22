@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/entities/my_provider_entity.dart';
 import '../../domain/usecases/get_my_provider_usecase.dart';
@@ -29,12 +30,12 @@ class MyProviderLoaded extends MyProviderState {
 }
 
 class MyProviderError extends MyProviderState {
-  final String message;
+  final Failure failure;
 
-  const MyProviderError({required this.message});
+  const MyProviderError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }
 
 // ── Cubit ──
@@ -50,7 +51,7 @@ class MyProviderCubit extends Cubit<MyProviderState> {
     emit(MyProviderLoading());
     final result = await _getMyProviderUseCase(const NoParams());
     result.fold(
-      (failure) => emit(MyProviderError(message: failure.message)),
+      (failure) => emit(MyProviderError(failure: failure)),
       (provider) => emit(MyProviderLoaded(provider: provider)),
     );
   }

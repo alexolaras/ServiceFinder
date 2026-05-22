@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/error/failures.dart';
 import '../../../providers/domain/entities/review_entity.dart';
 import '../../domain/usecases/create_review_usecase.dart';
 
@@ -26,12 +27,12 @@ class CreateReviewSuccess extends CreateReviewState {
 }
 
 class CreateReviewError extends CreateReviewState {
-  final String message;
+  final Failure failure;
 
-  const CreateReviewError({required this.message});
+  const CreateReviewError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }
 
 // ── Cubit ──
@@ -55,7 +56,7 @@ class CreateReviewCubit extends Cubit<CreateReviewState> {
       comment: comment,
     ));
     result.fold(
-      (failure) => emit(CreateReviewError(message: failure.message)),
+      (failure) => emit(CreateReviewError(failure: failure)),
       (review) => emit(CreateReviewSuccess(review: review)),
     );
   }

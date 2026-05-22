@@ -1,6 +1,7 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../localization/locale_cubit.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptor.dart';
 import '../network/network_info.dart';
@@ -116,20 +117,22 @@ import '../../features/messages/presentation/bloc/chat_bloc.dart';
 final sl = GetIt.instance;
 
 Future<void> initDependencies() async {
-  
   final sharedPrefs = await SharedPreferences.getInstance();
   sl.registerLazySingleton(() => sharedPrefs);
   sl.registerLazySingleton(() => Connectivity());
 
   sl.registerLazySingleton(() => SecureStorage());
   sl.registerLazySingleton(() => LocalStorage(prefs: sl()));
-  sl.registerLazySingleton(() => ApiInterceptor(secureStorage: sl()));
-  sl.registerLazySingleton(() => ApiClient(interceptor: sl()));
   sl.registerLazySingleton<NetworkInfo>(
     () => NetworkInfoImpl(connectivity: sl()),
   );
   sl.registerLazySingleton(() => PushNotificationService(apiClient: sl()));
   sl.registerLazySingleton(() => DirectionsService());
+  sl.registerLazySingleton(() => LocaleCubit(sl()));
+  sl.registerLazySingleton(
+    () => ApiInterceptor(secureStorage: sl(), localeCubit: sl()),
+  );
+  sl.registerLazySingleton(() => ApiClient(interceptor: sl()));
 
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(apiClient: sl()),
@@ -150,23 +153,22 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => GetCachedUserUseCase(sl()));
   sl.registerLazySingleton(() => ForgotPasswordUseCase(sl()));
   sl.registerLazySingleton(() => ResetPasswordUseCase(sl()));
-  sl.registerFactory(() => AuthBloc(
-        loginUseCase: sl(),
-        registerUseCase: sl(),
-        logoutUseCase: sl(),
-        getCachedUserUseCase: sl(),
-        forgotPasswordUseCase: sl(),
-        resetPasswordUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => AuthBloc(
+      loginUseCase: sl(),
+      registerUseCase: sl(),
+      logoutUseCase: sl(),
+      getCachedUserUseCase: sl(),
+      forgotPasswordUseCase: sl(),
+      resetPasswordUseCase: sl(),
+    ),
+  );
 
   sl.registerLazySingleton<CategoryRemoteDataSource>(
     () => CategoryRemoteDataSourceImpl(apiClient: sl()),
   );
   sl.registerLazySingleton<CategoryRepository>(
-    () => CategoryRepositoryImpl(
-      remoteDataSource: sl(),
-      networkInfo: sl(),
-    ),
+    () => CategoryRepositoryImpl(remoteDataSource: sl(), networkInfo: sl()),
   );
   sl.registerLazySingleton(() => GetCategoriesUseCase(sl()));
   sl.registerFactory(() => CategoryBloc(getCategoriesUseCase: sl()));
@@ -187,19 +189,19 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => GetProvidersUseCase(sl()));
   sl.registerLazySingleton(() => GetProviderDetailUseCase(sl()));
   sl.registerLazySingleton(() => GetNearbyProvidersUseCase(sl()));
-  sl.registerFactory(() => ProviderListBloc(
-        getProvidersUseCase: sl(),
-        getNearbyProvidersUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => ProviderListBloc(
+      getProvidersUseCase: sl(),
+      getNearbyProvidersUseCase: sl(),
+    ),
+  );
   sl.registerFactory(() => ProviderFilterCubit());
   sl.registerFactory(() => ProviderDetailCubit(getProviderDetailUseCase: sl()));
 
   sl.registerLazySingleton<LocationDataSource>(
     () => LocationDataSourceImpl(localStorage: sl()),
   );
-  sl.registerLazySingleton(
-    () => LocationSignalRService(secureStorage: sl()),
-  );
+  sl.registerLazySingleton(() => LocationSignalRService(secureStorage: sl()));
   sl.registerLazySingleton<LocationRepository>(
     () => LocationRepositoryImpl(
       locationDataSource: sl(),
@@ -208,84 +210,87 @@ Future<void> initDependencies() async {
     ),
   );
   sl.registerLazySingleton(() => GetCurrentLocationUseCase(sl()));
-  sl.registerLazySingleton(() => GetProvidersOnMapUseCase(providerRepository: sl()));
+  sl.registerLazySingleton(
+    () => GetProvidersOnMapUseCase(providerRepository: sl()),
+  );
   sl.registerLazySingleton(() => SendProviderLocationUseCase(sl()));
   sl.registerLazySingleton(() => SubscribeProviderLocationsUseCase(sl()));
-  sl.registerFactory(() => MapBloc(
-        getCurrentLocationUseCase: sl(),
-        getProvidersOnMapUseCase: sl(),
-        getProvidersUseCase: sl(),
-        sendProviderLocationUseCase: sl(),
-        subscribeProviderLocationsUseCase: sl(),
-        locationRepository: sl(),
-      ));
+  sl.registerFactory(
+    () => MapBloc(
+      getCurrentLocationUseCase: sl(),
+      getProvidersOnMapUseCase: sl(),
+      getProvidersUseCase: sl(),
+      sendProviderLocationUseCase: sl(),
+      subscribeProviderLocationsUseCase: sl(),
+      locationRepository: sl(),
+    ),
+  );
 
   sl.registerLazySingleton<BookingRemoteDataSource>(
     () => BookingRemoteDataSourceImpl(apiClient: sl()),
   );
   sl.registerLazySingleton<BookingRepository>(
-    () => BookingRepositoryImpl(
-      remoteDataSource: sl(),
-      networkInfo: sl(),
-    ),
+    () => BookingRepositoryImpl(remoteDataSource: sl(), networkInfo: sl()),
   );
-  sl.registerLazySingleton(
-    () => BookingSignalRService(secureStorage: sl()),
-  );
+  sl.registerLazySingleton(() => BookingSignalRService(secureStorage: sl()));
   sl.registerLazySingleton(() => CreateBookingUseCase(sl()));
   sl.registerLazySingleton(() => GetBookedSlotsUseCase(sl()));
   sl.registerLazySingleton(() => GetUserBookingsUseCase(sl()));
   sl.registerLazySingleton(() => CancelBookingUseCase(sl()));
-  sl.registerFactory(() => ActiveBookingTrackingCubit(
-        getUserBookingsUseCase: sl(),
-        signalRService: sl(),
-      ));
-  sl.registerFactory(() => BookingTrackingCubit(
-        locationRepository: sl(),
-        directionsService: sl(),
-      ));
-  sl.registerFactory(() => BookingBloc(
-        createBookingUseCase: sl(),
-        getUserBookingsUseCase: sl(),
-        cancelBookingUseCase: sl(),
-        getBookedSlotsUseCase: sl(),
-        signalRService: sl(),
-      ));
+  sl.registerFactory(
+    () => ActiveBookingTrackingCubit(
+      getUserBookingsUseCase: sl(),
+      signalRService: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () =>
+        BookingTrackingCubit(locationRepository: sl(), directionsService: sl()),
+  );
+  sl.registerFactory(
+    () => BookingBloc(
+      createBookingUseCase: sl(),
+      getUserBookingsUseCase: sl(),
+      cancelBookingUseCase: sl(),
+      getBookedSlotsUseCase: sl(),
+      signalRService: sl(),
+    ),
+  );
   sl.registerLazySingleton(() => GetProviderBookingsUseCase(sl()));
   sl.registerLazySingleton(() => ConfirmBookingUseCase(sl()));
   sl.registerLazySingleton(() => MarkBookingInProgressUseCase(sl()));
   sl.registerLazySingleton(() => CompleteBookingUseCase(sl()));
   sl.registerLazySingleton(() => ProviderCancelBookingUseCase(sl()));
-  sl.registerFactory(() => ProviderBookingBloc(
-        getProviderBookingsUseCase: sl(),
-        confirmBookingUseCase: sl(),
-        markBookingInProgressUseCase: sl(),
-        completeBookingUseCase: sl(),
-        providerCancelBookingUseCase: sl(),
-        signalRService: sl(),
-      ));
-  sl.registerLazySingleton(() => ProviderLocationBroadcastService(
-        getProviderBookingsUseCase: sl(),
-        locationSignalRService: sl(),
-        bookingSignalRService: sl(),
-        sendProviderLocationUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => ProviderBookingBloc(
+      getProviderBookingsUseCase: sl(),
+      confirmBookingUseCase: sl(),
+      markBookingInProgressUseCase: sl(),
+      completeBookingUseCase: sl(),
+      providerCancelBookingUseCase: sl(),
+      signalRService: sl(),
+    ),
+  );
+  sl.registerLazySingleton(
+    () => ProviderLocationBroadcastService(
+      getProviderBookingsUseCase: sl(),
+      locationSignalRService: sl(),
+      bookingSignalRService: sl(),
+      sendProviderLocationUseCase: sl(),
+    ),
+  );
 
   sl.registerLazySingleton<ProfileRemoteDataSource>(
     () => ProfileRemoteDataSourceImpl(apiClient: sl()),
   );
   sl.registerLazySingleton<ProfileRepository>(
-    () => ProfileRepositoryImpl(
-      remoteDataSource: sl(),
-      networkInfo: sl(),
-    ),
+    () => ProfileRepositoryImpl(remoteDataSource: sl(), networkInfo: sl()),
   );
   sl.registerLazySingleton(() => GetProfileUseCase(sl()));
   sl.registerLazySingleton(() => UpdateProfileUseCase(sl()));
-  sl.registerFactory(() => ProfileBloc(
-        getProfileUseCase: sl(),
-        updateProfileUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => ProfileBloc(getProfileUseCase: sl(), updateProfileUseCase: sl()),
+  );
 
   // ── Provider Registration ──
   sl.registerLazySingleton<ProviderRegistrationRemoteDataSource>(
@@ -302,11 +307,13 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => UpdateMyProviderUseCase(sl()));
   sl.registerLazySingleton(() => ReplaceMyServicesUseCase(sl()));
   sl.registerLazySingleton(() => ReplaceMyAvailabilityUseCase(sl()));
-  sl.registerFactory(() => ProviderRegistrationCubit(
-        createProviderUseCase: sl(),
-        secureStorage: sl(),
-        authLocalDataSource: sl(),
-      ));
+  sl.registerFactory(
+    () => ProviderRegistrationCubit(
+      createProviderUseCase: sl(),
+      secureStorage: sl(),
+      authLocalDataSource: sl(),
+    ),
+  );
   sl.registerFactory(() => MyProviderCubit(getMyProviderUseCase: sl()));
 
   // ── Reviews ──
@@ -314,10 +321,7 @@ Future<void> initDependencies() async {
     () => ReviewRemoteDataSourceImpl(apiClient: sl()),
   );
   sl.registerLazySingleton<ReviewRepository>(
-    () => ReviewRepositoryImpl(
-      remoteDataSource: sl(),
-      networkInfo: sl(),
-    ),
+    () => ReviewRepositoryImpl(remoteDataSource: sl(), networkInfo: sl()),
   );
   sl.registerLazySingleton(() => CreateReviewUseCase(sl()));
   sl.registerFactory(() => CreateReviewCubit(createReviewUseCase: sl()));
@@ -326,14 +330,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<MessageRemoteDataSource>(
     () => MessageRemoteDataSourceImpl(apiClient: sl()),
   );
-  sl.registerLazySingleton(
-    () => ChatSignalRService(secureStorage: sl()),
-  );
+  sl.registerLazySingleton(() => ChatSignalRService(secureStorage: sl()));
   sl.registerLazySingleton<MessageRepository>(
-    () => MessageRepositoryImpl(
-      remoteDataSource: sl(),
-      networkInfo: sl(),
-    ),
+    () => MessageRepositoryImpl(remoteDataSource: sl(), networkInfo: sl()),
   );
   sl.registerLazySingleton(() => GetConversationsUseCase(sl()));
   sl.registerLazySingleton(() => GetConversationByIdUseCase(sl()));
@@ -341,15 +340,19 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => SendMessageUseCase(sl()));
   sl.registerLazySingleton(() => CreateConversationUseCase(sl()));
   sl.registerLazySingleton(() => MarkAsReadUseCase(sl()));
-  sl.registerFactory(() => ConversationsBloc(
-        getConversationsUseCase: sl(),
-        createConversationUseCase: sl(),
-      ));
-  sl.registerFactory(() => ChatBloc(
-        getMessagesUseCase: sl(),
-        sendMessageUseCase: sl(),
-        signalRService: sl(),
-        markAsReadUseCase: sl(),
-        getConversationByIdUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => ConversationsBloc(
+      getConversationsUseCase: sl(),
+      createConversationUseCase: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () => ChatBloc(
+      getMessagesUseCase: sl(),
+      sendMessageUseCase: sl(),
+      signalRService: sl(),
+      markAsReadUseCase: sl(),
+      getConversationByIdUseCase: sl(),
+    ),
+  );
 }

@@ -65,7 +65,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
     final locationResult = await _getCurrentLocationUseCase(const NoParams());
 
     await locationResult.fold(
-      (failure) async => emit(MapError(message: failure.message)),
+      (failure) async => emit(MapError(failure: failure)),
       (location) async {
         final filter = MapFilterEntity(
           categoryId: event.categoryId,
@@ -182,7 +182,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
       );
       final result = await _getProvidersUseCase(providerFilter);
       result.fold(
-        (failure) => emit(MapError(message: failure.message)),
+        (failure) => emit(MapError(failure: failure)),
         (providers) => emit(MapLoaded(
           userLocation: location,
           providers: providers,
@@ -202,7 +202,7 @@ class MapBloc extends Bloc<MapEvent, MapState> {
       ),
     );
     result.fold(
-      (failure) => emit(MapError(message: failure.message)),
+      (failure) => emit(MapError(failure: failure)),
       (providers) => emit(MapLoaded(
         userLocation: location,
         providers: providers,

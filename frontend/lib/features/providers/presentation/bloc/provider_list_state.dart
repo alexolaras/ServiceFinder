@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/provider_entity.dart';
 
 sealed class ProviderListState extends Equatable {
@@ -26,10 +27,10 @@ class ProviderListLoaded extends ProviderListState {
 }
 
 class ProviderListError extends ProviderListState {
-  final String message;
+  final Failure failure;
 
-  const ProviderListError({required this.message});
+  const ProviderListError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../di/injection_container.dart';
 import '../../../features/map/services/provider_location_broadcast_service.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../theme/app_colors.dart';
 
 /// Shell scaffold with bottom navigation for the 5 main tabs.
@@ -54,16 +55,17 @@ class _BottomNavBar extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _items = [
-    _NavItem(icon: Icons.grid_view_rounded, label: 'Home'),
-    _NavItem(icon: Icons.map_outlined, label: 'Map'),
-    _NavItem(icon: Icons.chat_bubble_outline_rounded, label: 'Messages'),
-    _NavItem(icon: Icons.calendar_today_rounded, label: 'Bookings'),
-    _NavItem(icon: Icons.person_outline_rounded, label: 'Profile'),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final items = <_NavItem>[
+      _NavItem(icon: Icons.grid_view_rounded, label: l10n.nav_home),
+      _NavItem(icon: Icons.map_outlined, label: l10n.nav_map),
+      _NavItem(icon: Icons.chat_bubble_outline_rounded, label: l10n.nav_messages),
+      _NavItem(icon: Icons.calendar_today_rounded, label: l10n.nav_bookings),
+      _NavItem(icon: Icons.person_outline_rounded, label: l10n.nav_profile),
+    ];
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.white,
@@ -80,8 +82,8 @@ class _BottomNavBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(_items.length, (index) {
-              final item = _items[index];
+            children: List.generate(items.length, (index) {
+              final item = items[index];
               final isActive = index == currentIndex;
 
               return GestureDetector(

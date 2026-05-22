@@ -50,7 +50,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     result.fold(
       (failure) => emit(AuthError(
-        message: failure.message,
+        failure: failure,
         validationErrors:
             failure is ServerFailure ? failure.validationErrors : null,
       )),
@@ -72,7 +72,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     result.fold(
       (failure) => emit(AuthError(
-        message: failure.message,
+        failure: failure,
         validationErrors:
             failure is ServerFailure ? failure.validationErrors : null,
       )),
@@ -87,7 +87,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     final result = await _logoutUseCase(const NoParams());
     result.fold(
-      (failure) => emit(AuthError(message: failure.message)),
+      (failure) => emit(AuthError(failure: failure)),
       (_) => emit(const AuthUnauthenticated()),
     );
   }
@@ -112,7 +112,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       ForgotPasswordParams(email: event.email),
     );
     result.fold(
-      (failure) => emit(AuthError(message: failure.message)),
+      (failure) => emit(AuthError(failure: failure)),
       (_) => emit(const AuthForgotPasswordEmailSent()),
     );
   }
@@ -127,7 +127,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     result.fold(
       (failure) => emit(AuthError(
-        message: failure.message,
+        failure: failure,
         validationErrors:
             failure is ServerFailure ? failure.validationErrors : null,
       )),

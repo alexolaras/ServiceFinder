@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../l10n/generated/app_localizations.dart';
+
 /// Row of social login buttons (Google, Apple, etc.).
 class SocialLoginButtons extends StatelessWidget {
   const SocialLoginButtons({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
-        const Row(
+        Row(
           children: [
-            Expanded(child: Divider()),
+            const Expanded(child: Divider()),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('or continue with'),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(l10n.common_or_continue_with),
             ),
-            Expanded(child: Divider()),
+            const Expanded(child: Divider()),
           ],
         ),
         const SizedBox(height: 16),
@@ -24,7 +27,7 @@ class SocialLoginButtons extends StatelessWidget {
           children: [
             _SocialButton(
               icon: Icons.g_mobiledata,
-              label: 'Google',
+              label: l10n.auth_social_google,
               onPressed: () {
                 // TODO: Implement Google sign-in
               },
@@ -32,7 +35,7 @@ class SocialLoginButtons extends StatelessWidget {
             const SizedBox(width: 16),
             _SocialButton(
               icon: Icons.apple,
-              label: 'Apple',
+              label: l10n.auth_social_apple,
               onPressed: () {
                 // TODO: Implement Apple sign-in
               },

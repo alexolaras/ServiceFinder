@@ -31,16 +31,16 @@ class ProviderRegistrationSuccess extends ProviderRegistrationState {
 }
 
 class ProviderRegistrationError extends ProviderRegistrationState {
-  final String message;
+  final Failure failure;
   final Map<String, List<String>>? validationErrors;
 
   const ProviderRegistrationError({
-    required this.message,
+    required this.failure,
     this.validationErrors,
   });
 
   @override
-  List<Object?> get props => [message, validationErrors];
+  List<Object?> get props => [failure, validationErrors];
 }
 
 // ── Cubit ──
@@ -65,7 +65,7 @@ class ProviderRegistrationCubit extends Cubit<ProviderRegistrationState> {
     await result.fold(
       (failure) async {
         emit(ProviderRegistrationError(
-          message: failure.message,
+          failure: failure,
           validationErrors:
               failure is ServerFailure ? failure.validationErrors : null,
         ));

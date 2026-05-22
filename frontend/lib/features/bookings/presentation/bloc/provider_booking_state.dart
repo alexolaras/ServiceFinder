@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/booking_entity.dart';
 
 sealed class ProviderBookingState extends Equatable {
@@ -26,10 +27,10 @@ class ProviderBookingsLoaded extends ProviderBookingState {
 }
 
 class ProviderBookingError extends ProviderBookingState {
-  final String message;
+  final Failure failure;
 
-  const ProviderBookingError({required this.message});
+  const ProviderBookingError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }

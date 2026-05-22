@@ -3,8 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../../core/config/theme/app_colors.dart';
 import '../../../../../core/config/theme/app_spacing.dart';
 import '../../../../../core/config/theme/app_text_styles.dart';
+import '../../../../../core/localization/date_formatter.dart';
 import '../../../../../core/widgets/sf_card.dart';
 import '../../../../../core/widgets/sf_status_badge.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../domain/entities/booking_entity.dart';
 
 class ProviderBookingCard extends StatelessWidget {
@@ -23,37 +25,9 @@ class ProviderBookingCard extends StatelessWidget {
     this.onCancel,
   });
 
-  String _formatDate(DateTime dt) {
-    const weekdays = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday'
-    ];
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    final wd = weekdays[dt.weekday - 1];
-    final mo = months[dt.month - 1];
-    return '$wd, $mo ${dt.day}, ${dt.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final customerDisplayName =
         (booking.customerName?.isNotEmpty ?? false) ? booking.customerName! : 'Customer';
 
@@ -108,7 +82,7 @@ class ProviderBookingCard extends StatelessWidget {
               children: [
                 _DetailRow(
                   icon: Icons.calendar_today_rounded,
-                  label: _formatDate(booking.scheduledAt),
+                  label: LocalizedDateFormatter.fullDate(l10n, booking.scheduledAt),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _DetailRow(
@@ -146,7 +120,7 @@ class ProviderBookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total',
+                      l10n.booking_action_total,
                       style: AppTextStyles.labelSmall
                           .copyWith(color: AppColors.textSecondary),
                     ),
@@ -158,7 +132,7 @@ class ProviderBookingCard extends StatelessWidget {
                   ],
                 ),
               const Spacer(),
-              ..._actionsForStatus(context),
+              ..._actionsForStatus(context, l10n),
             ],
           ),
         ],
@@ -166,19 +140,19 @@ class ProviderBookingCard extends StatelessWidget {
     );
   }
 
-  List<Widget> _actionsForStatus(BuildContext context) {
+  List<Widget> _actionsForStatus(BuildContext context, AppLocalizations l10n) {
     switch (booking.status) {
       case BookingStatus.pending:
         return [
           _SmallOutlineButton(
-            label: 'Cancel',
+            label: l10n.booking_action_cancel,
             color: AppColors.coral,
             icon: Icons.close_rounded,
             onPressed: () => _confirmCancel(context),
           ),
           const SizedBox(width: AppSpacing.sm),
           _SmallFilledButton(
-            label: 'Confirm',
+            label: l10n.booking_action_confirm,
             color: AppColors.emerald,
             icon: Icons.check_rounded,
             onPressed: onConfirm,
@@ -187,14 +161,14 @@ class ProviderBookingCard extends StatelessWidget {
       case BookingStatus.confirmed:
         return [
           _SmallOutlineButton(
-            label: 'Cancel',
+            label: l10n.booking_action_cancel,
             color: AppColors.coral,
             icon: Icons.close_rounded,
             onPressed: () => _confirmCancel(context),
           ),
           const SizedBox(width: AppSpacing.sm),
           _SmallFilledButton(
-            label: 'Start',
+            label: l10n.booking_action_start,
             color: AppColors.amber,
             icon: Icons.play_arrow_rounded,
             onPressed: onStart,
@@ -203,7 +177,7 @@ class ProviderBookingCard extends StatelessWidget {
       case BookingStatus.inProgress:
         return [
           _SmallFilledButton(
-            label: 'Complete',
+            label: l10n.booking_action_complete,
             color: AppColors.emerald,
             icon: Icons.done_all_rounded,
             onPressed: onComplete,
@@ -216,22 +190,21 @@ class ProviderBookingCard extends StatelessWidget {
   }
 
   Future<void> _confirmCancel(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel booking?'),
-        content: const Text(
-          'This will notify the customer that the booking has been cancelled.',
-        ),
+        title: Text(l10n.booking_cancel_dialog_title),
+        content: Text(l10n.booking_cancel_dialog_provider_msg),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep'),
+            child: Text(l10n.common_keep),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.coral),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Cancel booking'),
+            child: Text(l10n.booking_cancel_dialog_cancel_action),
           ),
         ],
       ),

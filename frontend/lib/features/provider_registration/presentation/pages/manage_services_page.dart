@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
@@ -30,8 +33,8 @@ class _ServicesSuccess extends _ServicesState {
 }
 
 class _ServicesError extends _ServicesState {
-  final String message;
-  _ServicesError(this.message);
+  final Failure failure;
+  _ServicesError(this.failure);
 }
 
 class _ManageServicesCubit extends Cubit<_ServicesState> {
@@ -48,7 +51,7 @@ class _ManageServicesCubit extends Cubit<_ServicesState> {
     );
     final result = await _useCase(params);
     result.fold(
-      (failure) => emit(_ServicesError(failure.message)),
+      (failure) => emit(_ServicesError(failure)),
       (provider) => emit(_ServicesSuccess(provider)),
     );
   }
@@ -107,6 +110,7 @@ class _ManageServicesPageState extends State<ManageServicesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocProvider.value(
       value: _cubit,
       child: BlocListener<_ManageServicesCubit, _ServicesState>(
@@ -114,7 +118,7 @@ class _ManageServicesPageState extends State<ManageServicesPage> {
           if (state is _ServicesSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Services updated'),
+                content: Text(l10n.manage_services_updated),
                 backgroundColor: AppColors.emerald,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
@@ -126,7 +130,7 @@ class _ManageServicesPageState extends State<ManageServicesPage> {
           } else if (state is _ServicesError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Text(state.failure.localizedMessage(l10n)),
                 backgroundColor: AppColors.coral,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
@@ -159,7 +163,7 @@ class _ManageServicesPageState extends State<ManageServicesPage> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
-                      Text('Manage Services',
+                      Text(l10n.manage_services_title,
                           style: AppTextStyles.headlineSmall),
                     ],
                   ),
@@ -179,7 +183,7 @@ class _ManageServicesPageState extends State<ManageServicesPage> {
                           child: OutlinedButton.icon(
                             onPressed: () => _openEditor(),
                             icon: const Icon(Icons.add),
-                            label: const Text('Add Service'),
+                            label: Text(l10n.manage_services_add),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.navy,
                               minimumSize:
@@ -240,7 +244,7 @@ class _ManageServicesPageState extends State<ManageServicesPage> {
                   child: BlocBuilder<_ManageServicesCubit, _ServicesState>(
                     builder: (context, state) {
                       return SfGradientButton(
-                        text: 'Save Changes',
+                        text: l10n.common_save_changes,
                         isLoading: state is _ServicesLoading,
                         onPressed: _save,
                       );
@@ -299,6 +303,7 @@ class _ServiceEditorSheetState extends State<_ServiceEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -316,33 +321,39 @@ class _ServiceEditorSheetState extends State<_ServiceEditorSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                widget.initial == null ? 'Add Service' : 'Edit Service',
+                widget.initial == null
+                    ? l10n.manage_services_add_title
+                    : l10n.manage_services_edit_title,
                 style: AppTextStyles.headlineSmall,
               ),
               const SizedBox(height: AppSpacing.lg),
               SfTextField(
                 controller: _nameController,
-                hint: 'Service name',
+                hint: l10n.manage_services_name_hint,
                 validator: (v) => v == null || v.trim().isEmpty
-                    ? 'Name is required'
+                    ? l10n.manage_services_name_required
                     : null,
               ),
               const SizedBox(height: AppSpacing.lg),
               SfTextField(
                 controller: _priceController,
-                hint: 'Base price',
+                hint: l10n.manage_services_price_hint,
                 keyboardType: const TextInputType.numberWithOptions(
                     decimal: true),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Price is required';
+                  if (v == null || v.trim().isEmpty) {
+                    return l10n.manage_services_price_required;
+                  }
                   final parsed = double.tryParse(v.trim());
-                  if (parsed == null || parsed < 0) return 'Invalid price';
+                  if (parsed == null || parsed < 0) {
+                    return l10n.manage_services_price_invalid;
+                  }
                   return null;
                 },
               ),
               const SizedBox(height: AppSpacing.xl),
               SfGradientButton(
-                text: 'Done',
+                text: l10n.common_done,
                 onPressed: _submit,
               ),
             ],

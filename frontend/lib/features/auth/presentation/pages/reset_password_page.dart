@@ -8,6 +8,8 @@ import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
 import '../../../../core/widgets/sf_text_field.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -45,6 +47,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: BlocListener<AuthBloc, AuthState>(
@@ -52,8 +55,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           if (state is AuthPasswordResetSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text(
-                  'Password reset successfully. Please sign in.',
+                content: Text(
+                  l10n.auth_password_reset_success,
                 ),
                 backgroundColor: AppColors.emerald,
                 behavior: SnackBarBehavior.floating,
@@ -66,7 +69,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           } else if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Text(state.failure.localizedMessage(l10n)),
                 backgroundColor: AppColors.coral,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
@@ -125,19 +128,19 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                 ),
                                 const SizedBox(height: AppSpacing.lg),
                                 Text(
-                                  'Set New Password',
+                                  l10n.auth_set_new_password,
                                   style: AppTextStyles.headlineMedium,
                                 ),
                                 const SizedBox(height: AppSpacing.sm),
                                 Text(
-                                  'Choose a strong password for your account.',
+                                  l10n.auth_set_new_password_subtitle,
                                   textAlign: TextAlign.center,
                                   style: AppTextStyles.bodyMedium,
                                 ),
                                 const SizedBox(height: AppSpacing.xxl),
                                 SfTextField(
                                   controller: _passwordController,
-                                  hint: 'New Password',
+                                  hint: l10n.auth_new_password_hint,
                                   prefixIcon: const Icon(
                                     Icons.lock_outline,
                                     color: AppColors.textSecondary,
@@ -145,10 +148,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                   obscureText: true,
                                   validator: (value) {
                                     if (value == null || value.isEmpty) {
-                                      return 'Please enter a password';
+                                      return l10n.auth_password_required;
                                     }
                                     if (value.length < 6) {
-                                      return 'Password must be at least 6 characters';
+                                      return l10n.auth_password_min_length;
                                     }
                                     return null;
                                   },
@@ -157,7 +160,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                 const SizedBox(height: AppSpacing.md),
                                 SfTextField(
                                   controller: _confirmPasswordController,
-                                  hint: 'Confirm New Password',
+                                  hint: l10n.auth_confirm_new_password_hint,
                                   prefixIcon: const Icon(
                                     Icons.lock_outline,
                                     color: AppColors.textSecondary,
@@ -165,10 +168,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                   obscureText: true,
                                   validator: (value) {
                                     if (value == null || value.isEmpty) {
-                                      return 'Please confirm your password';
+                                      return l10n.auth_confirm_password_required;
                                     }
                                     if (value != _passwordController.text) {
-                                      return 'Passwords do not match';
+                                      return l10n.auth_passwords_do_not_match;
                                     }
                                     return null;
                                   },
@@ -178,7 +181,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                 BlocBuilder<AuthBloc, AuthState>(
                                   builder: (context, state) {
                                     return SfGradientButton(
-                                      text: 'Reset Password',
+                                      text: l10n.auth_reset_button,
                                       isLoading: state is AuthLoading,
                                       onPressed: _onSubmit,
                                     );

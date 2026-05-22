@@ -4,6 +4,7 @@ namespace ServiceFinder.Domain.Entities;
 
 public class ServiceCategory : BaseEntity
 {
+    public string NameKey { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
     public string? IconUrl { get; private set; }
@@ -16,6 +17,7 @@ public class ServiceCategory : BaseEntity
     private ServiceCategory() { }
 
     public static ServiceCategory Create(
+        string nameKey,
         string name,
         string? description = null,
         string? iconUrl = null,
@@ -24,6 +26,7 @@ public class ServiceCategory : BaseEntity
     {
         return new ServiceCategory
         {
+            NameKey = nameKey,
             Name = name,
             Description = description,
             IconUrl = iconUrl,

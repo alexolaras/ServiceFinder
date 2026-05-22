@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
@@ -25,8 +28,8 @@ class _EditSuccess extends _EditState {
 }
 
 class _EditError extends _EditState {
-  final String message;
-  _EditError(this.message);
+  final Failure failure;
+  _EditError(this.failure);
 }
 
 class _EditProviderCubit extends Cubit<_EditState> {
@@ -38,7 +41,7 @@ class _EditProviderCubit extends Cubit<_EditState> {
     emit(_EditLoading());
     final result = await _useCase(params);
     result.fold(
-      (failure) => emit(_EditError(failure.message)),
+      (failure) => emit(_EditError(failure)),
       (provider) => emit(_EditSuccess(provider)),
     );
   }
@@ -111,6 +114,7 @@ class _EditProviderProfilePageState extends State<EditProviderProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocProvider.value(
       value: _cubit,
       child: BlocListener<_EditProviderCubit, _EditState>(
@@ -118,7 +122,7 @@ class _EditProviderProfilePageState extends State<EditProviderProfilePage> {
           if (state is _EditSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Provider profile updated'),
+                content: Text(l10n.edit_provider_updated),
                 backgroundColor: AppColors.emerald,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
@@ -130,7 +134,7 @@ class _EditProviderProfilePageState extends State<EditProviderProfilePage> {
           } else if (state is _EditError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Text(state.failure.localizedMessage(l10n)),
                 backgroundColor: AppColors.coral,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
@@ -164,7 +168,7 @@ class _EditProviderProfilePageState extends State<EditProviderProfilePage> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
-                      Text('Edit Provider Profile',
+                      Text(l10n.edit_provider_title,
                           style: AppTextStyles.headlineSmall),
                     ],
                   ),
@@ -180,24 +184,24 @@ class _EditProviderProfilePageState extends State<EditProviderProfilePage> {
                         children: [
                           SfTextField(
                             controller: _nameController,
-                            hint: 'Provider Name',
+                            hint: l10n.edit_provider_name_hint,
                             prefixIcon: const Icon(Icons.person_outline,
                                 color: AppColors.textSecondary),
                             validator: (v) => v == null || v.trim().isEmpty
-                                ? 'Name is required'
+                                ? l10n.edit_provider_name_required
                                 : null,
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           SfTextField(
                             controller: _specialtyController,
-                            hint: 'Specialty',
+                            hint: l10n.edit_provider_specialty_hint,
                             prefixIcon: const Icon(Icons.work_outline,
                                 color: AppColors.textSecondary),
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           SfTextField(
                             controller: _phoneController,
-                            hint: 'Phone Number',
+                            hint: l10n.edit_provider_phone_hint,
                             prefixIcon: const Icon(Icons.phone_outlined,
                                 color: AppColors.textSecondary),
                             keyboardType: TextInputType.phone,
@@ -205,13 +209,13 @@ class _EditProviderProfilePageState extends State<EditProviderProfilePage> {
                           const SizedBox(height: AppSpacing.lg),
                           SfTextField(
                             controller: _descriptionController,
-                            hint: 'Description',
+                            hint: l10n.edit_provider_description_hint,
                             maxLines: 3,
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           SfTextField(
                             controller: _bioController,
-                            hint: 'Bio',
+                            hint: l10n.edit_provider_bio_hint,
                             maxLines: 5,
                           ),
                         ],
@@ -231,7 +235,7 @@ class _EditProviderProfilePageState extends State<EditProviderProfilePage> {
                   child: BlocBuilder<_EditProviderCubit, _EditState>(
                     builder: (context, state) {
                       return SfGradientButton(
-                        text: 'Save Changes',
+                        text: l10n.common_save_changes,
                         isLoading: state is _EditLoading,
                         onPressed: _save,
                       );

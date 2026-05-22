@@ -3,8 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../../core/config/theme/app_colors.dart';
 import '../../../../../core/config/theme/app_spacing.dart';
 import '../../../../../core/config/theme/app_text_styles.dart';
+import '../../../../../core/localization/date_formatter.dart';
 import '../../../../../core/widgets/sf_card.dart';
 import '../../../../../core/widgets/sf_status_badge.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../domain/entities/booking_entity.dart';
 
 /// Card widget displaying a booking with status, details, and actions.
@@ -22,19 +24,9 @@ class BookingCard extends StatelessWidget {
     this.onRebook,
   });
 
-  String _formatDate(DateTime dt) {
-    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
-    final wd = weekdays[dt.weekday - 1];
-    final mo = months[dt.month - 1];
-    return '$wd, $mo ${dt.day}, ${dt.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isUpcoming = booking.status == BookingStatus.pending ||
         booking.status == BookingStatus.confirmed ||
         booking.status == BookingStatus.inProgress;
@@ -89,7 +81,7 @@ class BookingCard extends StatelessWidget {
               children: [
                 _DetailRow(
                   icon: Icons.calendar_today_rounded,
-                  label: _formatDate(booking.scheduledAt),
+                  label: LocalizedDateFormatter.fullDate(l10n, booking.scheduledAt),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _DetailRow(
@@ -120,7 +112,7 @@ class BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total',
+                      l10n.booking_action_total,
                       style: AppTextStyles.labelSmall
                           .copyWith(color: AppColors.textSecondary),
                     ),
@@ -138,7 +130,7 @@ class BookingCard extends StatelessWidget {
               if (isUpcoming) ...[
                 if (booking.status != BookingStatus.inProgress) ...[
                   _SmallOutlineButton(
-                    label: 'Cancel',
+                    label: l10n.booking_action_cancel,
                     color: AppColors.coral,
                     icon: Icons.close_rounded,
                     onPressed: () => _confirmCancel(context),
@@ -146,13 +138,13 @@ class BookingCard extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                 ],
                 _SmallFilledButton(
-                  label: 'View Details',
+                  label: l10n.booking_action_view_details,
                   color: AppColors.navy,
                   onPressed: onViewDetails,
                 ),
               ] else if (isPast || booking.status == BookingStatus.cancelled) ...[
                 _SmallFilledButton(
-                  label: 'Rebook',
+                  label: l10n.booking_action_rebook,
                   color: AppColors.amber,
                   icon: Icons.replay_rounded,
                   onPressed: onRebook,
@@ -166,22 +158,21 @@ class BookingCard extends StatelessWidget {
   }
 
   Future<void> _confirmCancel(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel booking?'),
-        content: const Text(
-          'This will notify the provider that you have cancelled. This cannot be undone.',
-        ),
+        title: Text(l10n.booking_cancel_dialog_title),
+        content: Text(l10n.booking_cancel_dialog_customer_msg),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep'),
+            child: Text(l10n.common_keep),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.coral),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Cancel booking'),
+            child: Text(l10n.booking_cancel_dialog_cancel_action),
           ),
         ],
       ),

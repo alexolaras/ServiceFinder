@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/user_entity.dart';
 
 sealed class AuthState extends Equatable {
@@ -30,13 +31,13 @@ class AuthUnauthenticated extends AuthState {
 }
 
 class AuthError extends AuthState {
-  final String message;
+  final Failure failure;
   final Map<String, List<String>>? validationErrors;
 
-  const AuthError({required this.message, this.validationErrors});
+  const AuthError({required this.failure, this.validationErrors});
 
   @override
-  List<Object?> get props => [message, validationErrors];
+  List<Object?> get props => [failure, validationErrors];
 }
 
 class AuthForgotPasswordEmailSent extends AuthState {

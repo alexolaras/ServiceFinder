@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
@@ -33,8 +36,8 @@ class _AvailabilitySuccess extends _AvailabilityState {
 }
 
 class _AvailabilityError extends _AvailabilityState {
-  final String message;
-  _AvailabilityError(this.message);
+  final Failure failure;
+  _AvailabilityError(this.failure);
 }
 
 class _ManageAvailabilityCubit extends Cubit<_AvailabilityState> {
@@ -51,7 +54,7 @@ class _ManageAvailabilityCubit extends Cubit<_AvailabilityState> {
     final result =
         await _useCase(ReplaceAvailabilityParams(availability: trimmed));
     result.fold(
-      (failure) => emit(_AvailabilityError(failure.message)),
+      (failure) => emit(_AvailabilityError(failure)),
       (provider) => emit(_AvailabilitySuccess(provider)),
     );
   }
@@ -111,16 +114,17 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   Future<void> _addSlot(String day) async {
+    final l10n = AppLocalizations.of(context);
     final start = await showTimePicker(
       context: context,
       initialTime: const TimeOfDay(hour: 9, minute: 0),
-      helpText: 'Start time',
+      helpText: l10n.manage_availability_start_time,
     );
     if (start == null || !mounted) return;
     final end = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: (start.hour + 1) % 24, minute: start.minute),
-      helpText: 'End time',
+      helpText: l10n.manage_availability_end_time,
     );
     if (end == null || !mounted) return;
 
@@ -128,11 +132,13 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
     final endMin = end.hour * 60 + end.minute;
 
     if (endMin <= startMin) {
-      _showError('End time must be after start time');
+      _showError(l10n.manage_availability_end_after_start);
       return;
     }
     if (_overlapsExisting(day, startMin, endMin)) {
-      _showError('Slot overlaps an existing one for $day');
+      _showError(
+        l10n.manage_availability_slot_overlap(_localizedDay(l10n, day)),
+      );
       return;
     }
 
@@ -162,8 +168,30 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
 
   void _save() => _cubit.save(_draft);
 
+  String _localizedDay(AppLocalizations l10n, String day) {
+    switch (day) {
+      case 'Monday':
+        return l10n.weekday_monday;
+      case 'Tuesday':
+        return l10n.weekday_tuesday;
+      case 'Wednesday':
+        return l10n.weekday_wednesday;
+      case 'Thursday':
+        return l10n.weekday_thursday;
+      case 'Friday':
+        return l10n.weekday_friday;
+      case 'Saturday':
+        return l10n.weekday_saturday;
+      case 'Sunday':
+        return l10n.weekday_sunday;
+      default:
+        return day;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocProvider.value(
       value: _cubit,
       child: BlocListener<_ManageAvailabilityCubit, _AvailabilityState>(
@@ -171,7 +199,7 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
           if (state is _AvailabilitySuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Availability updated'),
+                content: Text(l10n.manage_availability_updated),
                 backgroundColor: AppColors.emerald,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
@@ -181,7 +209,7 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
             );
             context.pop(true);
           } else if (state is _AvailabilityError) {
-            _showError(state.message);
+            _showError(state.failure.localizedMessage(l10n));
           }
         },
         child: Scaffold(
@@ -207,7 +235,7 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
-                      Text('Manage Availability',
+                      Text(l10n.manage_availability_title,
                           style: AppTextStyles.headlineSmall),
                     ],
                   ),
@@ -226,10 +254,11 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(day, style: AppTextStyles.titleMedium),
+                            Text(_localizedDay(l10n, day),
+                                style: AppTextStyles.titleMedium),
                             const SizedBox(height: AppSpacing.sm),
                             if (slots.isEmpty)
-                              Text('No slots',
+                              Text(l10n.manage_availability_no_slots,
                                   style: AppTextStyles.bodySmall),
                             if (slots.isNotEmpty)
                               Wrap(
@@ -254,7 +283,7 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
                               child: TextButton.icon(
                                 onPressed: () => _addSlot(day),
                                 icon: const Icon(Icons.add, size: 18),
-                                label: const Text('Add slot'),
+                                label: Text(l10n.manage_availability_add_slot),
                                 style: TextButton.styleFrom(
                                   foregroundColor: AppColors.navy,
                                 ),
@@ -278,7 +307,7 @@ class _ManageAvailabilityPageState extends State<ManageAvailabilityPage> {
                       _AvailabilityState>(
                     builder: (context, state) {
                       return SfGradientButton(
-                        text: 'Save Changes',
+                        text: l10n.common_save_changes,
                         isLoading: state is _AvailabilityLoading,
                         onPressed: _save,
                       );

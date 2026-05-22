@@ -7,6 +7,8 @@ import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/notifications/push_notification_service.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 import '../bloc/chat_bloc.dart';
@@ -131,12 +133,14 @@ class _ChatPageState extends State<ChatPage> {
       );
     }
 
+    final l10n = AppLocalizations.of(context);
     if (state is ChatError) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(state.message, style: AppTextStyles.bodyMedium),
+            Text(state.failure.localizedMessage(l10n),
+                style: AppTextStyles.bodyMedium),
             const SizedBox(height: AppSpacing.md),
             TextButton(
               onPressed: () => context.read<ChatBloc>().add(
@@ -145,7 +149,7 @@ class _ChatPageState extends State<ChatPage> {
                       initialConversation: conversation,
                     ),
                   ),
-              child: const Text('Retry'),
+              child: Text(l10n.common_retry),
             ),
           ],
         ),
@@ -158,7 +162,7 @@ class _ChatPageState extends State<ChatPage> {
       if (messages.isEmpty) {
         return Center(
           child: Text(
-            'No messages yet. Say hi!',
+            l10n.messages_no_messages,
             style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.textSecondary,
             ),
@@ -305,7 +309,7 @@ class _ChatHeader extends StatelessWidget {
                   style: AppTextStyles.titleSmall,
                 ),
                 Text(
-                  isOnline ? 'Active now' : 'Offline',
+                  isOnline ? AppLocalizations.of(context).messages_active_now : AppLocalizations.of(context).messages_offline,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: isOnline ? AppColors.emerald : AppColors.textSecondary,
                     fontSize: 11,
@@ -498,7 +502,7 @@ class _InputBar extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Type a message...',
+                  hintText: AppLocalizations.of(context).messages_type_hint,
                   hintStyle: AppTextStyles.bodyMedium,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,

@@ -19,14 +19,14 @@ public static class DataSeeder
             return; // Already seeded
 
         // ── Categories ──
-        var plumbing = ServiceCategory.Create("Plumbing", "Plumbing services", emoji: "\U0001F6BF", colorValue: unchecked((int)0xFF1E88E5));
-        var electrical = ServiceCategory.Create("Electrical", "Electrical services", emoji: "\u26A1", colorValue: unchecked((int)0xFFFFA726));
-        var cleaning = ServiceCategory.Create("Cleaning", "Cleaning services", emoji: "\U0001F9F9", colorValue: unchecked((int)0xFF66BB6A));
-        var gardening = ServiceCategory.Create("Gardening", "Gardening and landscaping", emoji: "\U0001F33F", colorValue: unchecked((int)0xFF43A047));
-        var painting = ServiceCategory.Create("Painting", "Interior and exterior painting", emoji: "\U0001F3A8", colorValue: unchecked((int)0xFFAB47BC));
-        var carpentry = ServiceCategory.Create("Carpentry", "Woodworking and furniture", emoji: "\U0001FA9A", colorValue: unchecked((int)0xFF8D6E63));
-        var moving = ServiceCategory.Create("Moving", "Moving and hauling", emoji: "\U0001F69A", colorValue: unchecked((int)0xFFEF5350));
-        var hvac = ServiceCategory.Create("HVAC", "Heating, ventilation, and air conditioning", emoji: "\u2744\uFE0F", colorValue: unchecked((int)0xFF29B6F6));
+        var plumbing = ServiceCategory.Create("category_plumbing", "Plumbing", "Plumbing services", emoji: "\U0001F6BF", colorValue: unchecked((int)0xFF1E88E5));
+        var electrical = ServiceCategory.Create("category_electrical", "Electrical", "Electrical services", emoji: "\u26A1", colorValue: unchecked((int)0xFFFFA726));
+        var cleaning = ServiceCategory.Create("category_cleaning", "Cleaning", "Cleaning services", emoji: "\U0001F9F9", colorValue: unchecked((int)0xFF66BB6A));
+        var gardening = ServiceCategory.Create("category_gardening", "Gardening", "Gardening and landscaping", emoji: "\U0001F33F", colorValue: unchecked((int)0xFF43A047));
+        var painting = ServiceCategory.Create("category_painting", "Painting", "Interior and exterior painting", emoji: "\U0001F3A8", colorValue: unchecked((int)0xFFAB47BC));
+        var carpentry = ServiceCategory.Create("category_carpentry", "Carpentry", "Woodworking and furniture", emoji: "\U0001FA9A", colorValue: unchecked((int)0xFF8D6E63));
+        var moving = ServiceCategory.Create("category_moving", "Moving", "Moving and hauling", emoji: "\U0001F69A", colorValue: unchecked((int)0xFFEF5350));
+        var hvac = ServiceCategory.Create("category_hvac", "HVAC", "Heating, ventilation, and air conditioning", emoji: "\u2744\uFE0F", colorValue: unchecked((int)0xFF29B6F6));
 
         db.ServiceCategories.AddRange(plumbing, electrical, cleaning, gardening, painting, carpentry, moving, hvac);
 

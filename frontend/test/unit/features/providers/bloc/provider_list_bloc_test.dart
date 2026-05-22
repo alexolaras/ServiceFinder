@@ -80,7 +80,7 @@ void main() {
           bloc.add(const ProvidersFetchRequested(filter: tFilter)),
       expect: () => [
         const ProviderListLoading(),
-        const ProviderListError(message: 'error'),
+        const ProviderListError(failure: ServerFailure(message: 'error')),
       ],
     );
   });

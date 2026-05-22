@@ -5,6 +5,7 @@ import '../../../../../core/config/theme/app_spacing.dart';
 import '../../../../../core/config/theme/app_text_styles.dart';
 import '../../../../../core/widgets/sf_avatar.dart';
 import '../../../../../core/widgets/sf_rating_row.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../domain/entities/provider_entity.dart';
 
 /// Provider card for list view with avatar, info, border separator, and Book Now button.
@@ -180,6 +181,7 @@ class _BookNowButtonState extends State<_BookNowButton> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) {
@@ -196,7 +198,7 @@ class _BookNowButtonState extends State<_BookNowButton> {
         ),
         alignment: Alignment.center,
         child: Text(
-          'Book Now',
+          l10n.provider_card_book_now,
           style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
             fontWeight: FontWeight.w600,

@@ -1,6 +1,8 @@
 using MediatR;
 using ServiceFinder.Application.Categories.DTOs;
+using ServiceFinder.Application.Categories.Localization;
 using ServiceFinder.Domain.Repositories;
+using System.Globalization;
 
 namespace ServiceFinder.Application.Categories.Queries;
 
@@ -15,15 +17,20 @@ public sealed class GetCategoriesQueryHandler
     {
         var categories = await _repo.GetAllAsync(ct);
 
-        return categories.Select(c => new CategoryDto
-        {
-            Id = c.Id.ToString(),
-            Name = c.Name,
-            Description = c.Description,
-            IconUrl = c.IconUrl,
-            Emoji = c.Emoji,
-            ColorValue = c.ColorValue,
-            ProviderCount = c.Providers.Count,
-        }).ToList();
+        var culture = CultureInfo.CurrentUICulture;
+
+        return categories
+            .Select(c => new CategoryDto
+            {
+                Id = c.Id.ToString(),
+                Name = CategoryLocalization.Localize(c.NameKey, c.Name, culture),
+                Description = c.Description,
+                IconUrl = c.IconUrl,
+                Emoji = c.Emoji,
+                ColorValue = c.ColorValue,
+                ProviderCount = c.Providers.Count,
+            })
+            .OrderBy(c => c.Name, StringComparer.Create(culture, ignoreCase: false))
+            .ToList();
     }
 }

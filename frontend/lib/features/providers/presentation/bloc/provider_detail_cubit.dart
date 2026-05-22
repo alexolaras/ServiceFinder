@@ -23,7 +23,7 @@ class ProviderDetailCubit extends Cubit<ProviderDetailState> {
       ),
     );
     result.fold(
-      (failure) => emit(ProviderDetailError(message: failure.message)),
+      (failure) => emit(ProviderDetailError(failure: failure)),
       (provider) => emit(ProviderDetailLoaded(provider: provider)),
     );
   }

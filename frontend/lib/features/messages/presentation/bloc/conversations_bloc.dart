@@ -26,7 +26,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     emit(const ConversationsLoading());
     final result = await _getConversationsUseCase(const NoParams());
     result.fold(
-      (failure) => emit(ConversationsError(message: failure.message)),
+      (failure) => emit(ConversationsError(failure: failure)),
       (conversations) =>
           emit(ConversationsLoaded(conversations: conversations)),
     );
@@ -41,7 +41,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
       CreateConversationParams(providerId: event.providerId),
     );
     result.fold(
-      (failure) => emit(ConversationsError(message: failure.message)),
+      (failure) => emit(ConversationsError(failure: failure)),
       (conversation) =>
           emit(ConversationCreated(conversation: conversation)),
     );

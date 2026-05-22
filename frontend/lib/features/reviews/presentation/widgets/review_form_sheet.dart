@@ -4,6 +4,8 @@ import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/widgets/sf_gradient_button.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../bloc/create_review_cubit.dart';
 
 class ReviewFormSheet extends StatefulWidget {
@@ -44,6 +46,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocListener<CreateReviewCubit, CreateReviewState>(
       listener: (context, state) {
         if (state is CreateReviewSuccess) {
@@ -52,7 +55,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
         if (state is CreateReviewError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.message),
+              content: Text(state.failure.localizedMessage(l10n)),
               backgroundColor: AppColors.coral,
             ),
           );
@@ -84,11 +87,11 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
               ),
               const SizedBox(height: AppSpacing.xxl),
 
-              Text('Rate ${widget.providerName}', style: AppTextStyles.titleLarge),
+              Text(l10n.review_rate_provider(widget.providerName), style: AppTextStyles.titleLarge),
               const SizedBox(height: AppSpacing.xxl),
 
               // Star rating
-              Text('Your rating', style: AppTextStyles.titleSmall),
+              Text(l10n.review_your_rating, style: AppTextStyles.titleSmall),
               const SizedBox(height: AppSpacing.sm),
               _StarRatingInput(
                 rating: _rating,
@@ -97,21 +100,21 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
               if (_rating == 0) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Please select a rating',
+                  l10n.review_select_rating,
                   style: AppTextStyles.bodySmall.copyWith(color: AppColors.coral),
                 ),
               ],
               const SizedBox(height: AppSpacing.xxl),
 
               // Comment
-              Text('Your review', style: AppTextStyles.titleSmall),
+              Text(l10n.review_your_review, style: AppTextStyles.titleSmall),
               const SizedBox(height: AppSpacing.sm),
               TextFormField(
                 controller: _commentController,
                 maxLines: 4,
                 maxLength: 1000,
                 decoration: InputDecoration(
-                  hintText: 'Share your experience...',
+                  hintText: l10n.review_share_hint,
                   hintStyle: AppTextStyles.bodyMedium,
                   filled: true,
                   fillColor: AppColors.white,
@@ -131,7 +134,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please write a review';
+                    return l10n.review_required;
                   }
                   return null;
                 },
@@ -142,7 +145,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
               BlocBuilder<CreateReviewCubit, CreateReviewState>(
                 builder: (context, state) {
                   return SfGradientButton(
-                    text: 'Submit Review',
+                    text: l10n.review_submit,
                     icon: Icons.send_rounded,
                     isLoading: state is CreateReviewLoading,
                     onPressed: _rating > 0 ? _submit : null,

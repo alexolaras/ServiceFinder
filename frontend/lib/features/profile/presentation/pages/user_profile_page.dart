@@ -7,10 +7,13 @@ import '../../../../core/config/theme/app_colors.dart';
 import '../../../../core/config/theme/app_spacing.dart';
 import '../../../../core/config/theme/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/sf_avatar.dart';
 import '../../../../core/widgets/sf_card.dart';
 import '../../../../core/widgets/sf_stat_column.dart';
 import '../../../../core/widgets/sf_empty_state.dart';
+import '../../../../core/error/failure_localizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -42,8 +45,64 @@ class _UserProfilePageState extends State<UserProfilePage> {
     super.dispose();
   }
 
+  Future<void> _showLanguageSheet(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final cubit = context.read<LocaleCubit>();
+    final current = cubit.userOverride;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+          child: RadioGroup<String?>(
+            groupValue: current,
+            onChanged: (value) {
+              cubit.setLanguage(value);
+              Navigator.of(sheetContext).pop();
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.lg,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.profile_settings_language,
+                      style: AppTextStyles.titleLarge,
+                    ),
+                  ),
+                ),
+                RadioListTile<String?>(
+                  value: 'en',
+                  title: Text(l10n.profile_settings_language_english),
+                ),
+                RadioListTile<String?>(
+                  value: 'ro',
+                  title: Text(l10n.profile_settings_language_romanian),
+                ),
+                RadioListTile<String?>(
+                  value: null,
+                  title: Text(l10n.profile_settings_language_system),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state is AuthAuthenticated && state.user.isProvider) {
@@ -59,9 +118,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
           if (profileState is ProfileError) {
             return SfEmptyState(
               icon: Icons.error_outline,
-              title: 'Could not load profile',
-              description: profileState.message,
-              actionText: 'Retry',
+              title: l10n.profile_load_error,
+              description: profileState.failure.localizedMessage(l10n),
+              actionText: l10n.common_retry,
               onAction: () => context
                   .read<ProfileBloc>()
                   .add(const ProfileFetchRequested()),
@@ -153,19 +212,19 @@ class _UserProfilePageState extends State<UserProfilePage> {
                             _GlassStatCard(
                               icon: Icons.calendar_today,
                               value: bookings,
-                              label: 'Bookings',
+                              label: l10n.profile_stat_bookings,
                             ),
                             const SizedBox(width: AppSpacing.md),
                             _GlassStatCard(
                               icon: Icons.favorite,
                               value: saved,
-                              label: 'Favorites',
+                              label: l10n.profile_stat_favorites,
                             ),
                             const SizedBox(width: AppSpacing.md),
                             _GlassStatCard(
                               icon: Icons.chat_bubble_outline_rounded,
                               value: reviews,
-                              label: 'Reviews',
+                              label: l10n.profile_stat_reviews,
                             ),
                           ],
                         ),
@@ -186,7 +245,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Settings', style: AppTextStyles.headlineSmall),
+                  Text(l10n.profile_settings_title, style: AppTextStyles.headlineSmall),
                   const SizedBox(height: AppSpacing.lg),
                   SfCard(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -195,26 +254,32 @@ class _UserProfilePageState extends State<UserProfilePage> {
                         _SettingsItem(
                           icon: Icons.person_outline,
                           iconColor: AppColors.amber,
-                          label: 'Edit Profile',
+                          label: l10n.profile_settings_edit_profile,
                           onTap: () =>
                               context.goNamed(RouteNames.editProfile),
                         ),
                         _SettingsItem(
+                          icon: Icons.language,
+                          iconColor: AppColors.amber,
+                          label: l10n.profile_settings_language,
+                          onTap: () => _showLanguageSheet(context),
+                        ),
+                        _SettingsItem(
                           icon: Icons.notifications_outlined,
                           iconColor: AppColors.amber,
-                          label: 'Notifications',
+                          label: l10n.profile_settings_notifications,
                           onTap: () {},
                         ),
                         _SettingsItem(
                           icon: Icons.payment_outlined,
                           iconColor: AppColors.amber,
-                          label: 'Payment Methods',
+                          label: l10n.profile_settings_payment_methods,
                           onTap: () {},
                         ),
                         _SettingsItem(
                           icon: Icons.help_outline,
                           iconColor: AppColors.amber,
-                          label: 'Help & Support',
+                          label: l10n.profile_settings_help_support,
                           onTap: () {},
                           showDivider: false,
                         ),
@@ -239,7 +304,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Provider Dashboard',
+                          Text(l10n.profile_provider_dashboard,
                               style: AppTextStyles.headlineSmall),
                           const SizedBox(height: AppSpacing.lg),
                           SfCard(
@@ -272,7 +337,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                                   AppTextStyles.titleMedium),
                                           const SizedBox(height: 2),
                                           Text(
-                                            '${provider.rating.toStringAsFixed(1)} rating  •  ${provider.reviewCount} reviews',
+                                            l10n.profile_provider_rating_summary(
+                                              provider.rating.toStringAsFixed(1),
+                                              provider.reviewCount,
+                                            ),
                                             style: AppTextStyles.bodySmall,
                                           ),
                                         ],
@@ -285,7 +353,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                 _SettingsItem(
                                   icon: Icons.edit_outlined,
                                   iconColor: AppColors.amber,
-                                  label: 'Edit Provider Profile',
+                                  label: l10n.profile_provider_edit,
                                   onTap: () async {
                                     final updated =
                                         await context.pushNamed<bool>(
@@ -300,7 +368,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                 _SettingsItem(
                                   icon: Icons.build_outlined,
                                   iconColor: AppColors.amber,
-                                  label: 'Manage Services',
+                                  label: l10n.profile_provider_manage_services,
                                   onTap: () async {
                                     final updated =
                                         await context.pushNamed<bool>(
@@ -315,7 +383,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                 _SettingsItem(
                                   icon: Icons.schedule_outlined,
                                   iconColor: AppColors.amber,
-                                  label: 'Manage Availability',
+                                  label: l10n.profile_provider_manage_availability,
                                   onTap: () async {
                                     final updated =
                                         await context.pushNamed<bool>(
@@ -330,7 +398,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                 _SettingsItem(
                                   icon: Icons.event_note_outlined,
                                   iconColor: AppColors.amber,
-                                  label: 'Manage Bookings',
+                                  label: l10n.profile_provider_manage_bookings,
                                   onTap: () {
                                     context.pushNamed(
                                         RouteNames.manageBookings);
@@ -374,12 +442,12 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text('Become a Service Provider',
+                                      Text(l10n.profile_become_provider_title,
                                           style:
                                               AppTextStyles.titleSmall),
                                       const SizedBox(height: 2),
                                       Text(
-                                        'Offer your services and earn money',
+                                        l10n.profile_become_provider_subtitle,
                                         style: AppTextStyles.bodySmall,
                                       ),
                                     ],
@@ -408,7 +476,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Quick Actions', style: AppTextStyles.headlineSmall),
+                  Text(l10n.profile_quick_actions, style: AppTextStyles.headlineSmall),
                   const SizedBox(height: AppSpacing.lg),
                   Row(
                     children: [
@@ -430,10 +498,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                     color: AppColors.amber, size: 24),
                               ),
                               const SizedBox(height: AppSpacing.sm),
-                              Text('My Bookings',
+                              Text(l10n.profile_my_bookings,
                                   style: AppTextStyles.titleSmall),
                               const SizedBox(height: 2),
-                              Text('View all bookings',
+                              Text(l10n.profile_view_all_bookings,
                                   style: AppTextStyles.labelSmall.copyWith(
                                       color: AppColors.textSecondary)),
                             ],
@@ -458,10 +526,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                     color: AppColors.emerald, size: 24),
                               ),
                               const SizedBox(height: AppSpacing.sm),
-                              Text('Favorites',
+                              Text(l10n.profile_favorites,
                                   style: AppTextStyles.titleSmall),
                               const SizedBox(height: 2),
-                              Text('Saved providers',
+                              Text(l10n.profile_saved_providers,
                                   style: AppTextStyles.labelSmall.copyWith(
                                       color: AppColors.textSecondary)),
                             ],
@@ -489,7 +557,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                     const Icon(Icons.logout, color: AppColors.coral, size: 20),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      'Log Out',
+                      l10n.profile_log_out,
                       style: AppTextStyles.titleSmall
                           .copyWith(color: AppColors.coral),
                     ),
@@ -501,7 +569,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
             // Footer
             Text(
-              'ServiceFinder v1.0.0',
+              l10n.app_version('1.0.0'),
               style: AppTextStyles.bodySmall,
             ),
             const SizedBox(height: AppSpacing.xxxl),

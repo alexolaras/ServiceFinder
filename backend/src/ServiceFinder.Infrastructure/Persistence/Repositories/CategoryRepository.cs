@@ -13,7 +13,6 @@ public class CategoryRepository : ICategoryRepository
     public async Task<List<ServiceCategory>> GetAllAsync(CancellationToken ct = default)
         => await _db.ServiceCategories
             .Include(c => c.Providers)
-            .OrderBy(c => c.Name)
             .ToListAsync(ct);
 
     public async Task<ServiceCategory?> GetByIdAsync(Guid id, CancellationToken ct = default)

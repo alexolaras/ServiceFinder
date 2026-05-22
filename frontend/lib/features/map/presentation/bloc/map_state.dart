@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/location_entity.dart';
 import '../../domain/entities/map_filter_entity.dart';
 import '../../../providers/domain/entities/provider_entity.dart';
@@ -54,10 +55,10 @@ class MapLoaded extends MapState {
 }
 
 class MapError extends MapState {
-  final String message;
+  final Failure failure;
 
-  const MapError({required this.message});
+  const MapError({required this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }
